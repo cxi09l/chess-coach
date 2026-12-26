@@ -1,6 +1,7 @@
 import { Chess, type Move } from "chess.js";
-import { NAME, VALUE, winChance, type Option, type Step } from "./analyse";
+import { candidates, NAME, VALUE, winChance, type Option, type Step } from "./analyse";
 import { showEval } from "./coach";
+import type { Line } from "./engine";
 import { loosePieces } from "./threats";
 
 const sideName = (c: "w" | "b"): string => (c === "w" ? "White" : "Black");
@@ -26,6 +27,19 @@ export function isBrilliant(fen: string, o: Option, best: Option): boolean {
   if (o.loss >= 2 || !o.steps.length) return false;
   const white = fen.split(" ")[1] === "w", mine = (cp: number) => (white ? winChance(cp) : 100 - winChance(cp));
   return exchange(replay(fen, o.steps)) <= -2 && mine(best.cp) < 95 && mine(o.cp) > 45;
+}
+
+/** Legal moves (UCI) that let the opponent win at least two points at once. The engine decides which are sound. */
+export function sacrifices(fen: string): string[] {
+  return new Chess(fen).moves({ verbose: true })
+    .filter((m) => new Chess(m.after).moves({ verbose: true }).some((r) => r.captured && gain(r) - gain(m) >= 2))
+    .map((m) => m.lan);
+}
+
+/** Sacrifices from a search of only those moves, kept when they are nearly as good as the best move. */
+export function brilliantMoves(fen: string, best: Line, tested: Line[]): Option[] {
+  const [top, ...rest] = candidates(fen, [best, ...tested], null);
+  return rest.filter((o) => isBrilliant(fen, o, top));
 }
 
 /** Enemy pieces the moved piece could take next with profit. */

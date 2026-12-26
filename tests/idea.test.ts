@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { expect, it } from "vitest";
 import { playLine, type Option } from "../src/analyse";
-import { explain, isBrilliant, outcome } from "../src/idea";
+import { brilliantMoves, explain, isBrilliant, outcome, sacrifices } from "../src/idea";
 
 const after = (moves: string): string => { const g = new Chess(); moves.split(" ").forEach((m) => g.move(m)); return g.fen(); };
 const option = (fen: string, pv: string, cp: number): Option => { const steps = playLine(fen, pv.split(" ")); return { san: steps[0].san, cp, mate: null, loss: 0, played: false, steps }; };
@@ -29,4 +29,11 @@ it("sees a fork and a mate", () => {
   const mate = after("f3 e5 g4");
   expect(explain(mate, playLine(mate, ["d8h4"]), true)).toBe("It is checkmate.");
   expect(outcome(mate, playLine(mate, ["d8h4"]), -10000, 0)).toBe("It ends in checkmate after 1 move.");
+});
+it("finds a brilliant move outside the engine's first choices", () => {
+  expect(sacrifices(GREEK).includes("d3h7")).toBe(true);
+  expect(sacrifices(new Chess().fen())).toEqual([]);
+  const best = { cp: 210, mate: null, pv: ["h2h4"] }, sound = { cp: 200, mate: null, pv: ["d3h7", "g8h7", "f3g5", "h7g8", "d1h5"] };
+  expect(brilliantMoves(GREEK, best, [sound]).map((o) => o.san)).toEqual(["Bxh7+"]);
+  expect(brilliantMoves(GREEK, best, [{ ...sound, cp: 60 }])).toEqual([]);
 });

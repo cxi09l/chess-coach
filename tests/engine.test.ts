@@ -25,7 +25,7 @@ const fen = (n: number) => `8/8/8/8/8/8/8/8 w - - 0 ${n}`;
 it("shares positions between engines and keeps each result with its position", async () => {
   vi.stubGlobal("Worker", FakeWorker); peak = 0;
   const pool = await EnginePool.start(3);
-  const out = await Promise.all([1, 2, 3, 4, 5, 6, 7].map((n) => pool.analyse(fen(n), 10, () => true)));
+  const out = await Promise.all([1, 2, 3, 4, 5, 6, 7].map((n) => pool.analyse(fen(n), 10, [], () => true)));
   expect(out.map((l) => l[0].cp)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   expect(peak).toBe(3);
   pool.close();
@@ -33,7 +33,7 @@ it("shares positions between engines and keeps each result with its position", a
 it("skips a search that is no longer wanted", async () => {
   vi.stubGlobal("Worker", FakeWorker); searches = 0;
   const pool = await EnginePool.start(1);
-  expect(await pool.analyse(fen(1), 10, () => false)).toEqual([]);
+  expect(await pool.analyse(fen(1), 10, [], () => false)).toEqual([]);
   expect(searches).toBe(0);
   pool.close();
 });

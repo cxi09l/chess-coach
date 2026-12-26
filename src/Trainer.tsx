@@ -15,7 +15,7 @@ export default function Trainer({ queue, onExit }: { queue: Puzzle[]; onExit: ()
   const p = list[n];
   const legal = useMemo(() => (p ? new Chess(p.fen).moves({ verbose: true }) : []), [p]);
 
-  if (!p) return <main className="intro"><h1>All done</h1><p>{queue.length} position{queue.length === 1 ? "" : "s"} trained. The ones you solved come back in a few days.</p><button className="main" onClick={onExit}>Finish</button></main>;
+  if (!p) return <main className="intro"><h1>All done</h1><p>{queue.length} position{queue.length === 1 ? "" : "s"} practised. The ones you solved come back in a few days.</p><button className="main" onClick={onExit}>Finish</button></main>;
 
   const answer = legal.find((m) => m.san === p.answers[0]);
   function finish(m: { after: string; from: string; to: string; san: string }, ok: boolean) {
@@ -49,7 +49,7 @@ export default function Trainer({ queue, onExit }: { queue: Puzzle[]; onExit: ()
       <p className="note" aria-live="polite">{note || "Drag a piece, or tap it and then tap where it goes."}</p>
       {done ? <><p className="line">Main line: {p.line.join(" ")}</p><button className="main" onClick={next}>Next position</button></> :
         <div className="two"><button onClick={() => { setHint(true); setClean(false); }}>Hint</button><button onClick={() => { if (answer) { setNote(`The answer is ${answer.san}.`); setClean(false); finish(answer, false); } }}>Show answer</button></div>}
-      <button onClick={onExit}>Stop training</button>
+      <button onClick={onExit}>Stop learning</button>
     </main>
   );
 }

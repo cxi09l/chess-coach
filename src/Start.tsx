@@ -1,0 +1,121 @@
+import { Chess } from "chess.js";
+import { useMemo, useState, type FormEvent } from "react";
+import { loadGame } from "./analyse";
+import Board from "./Board";
+import Dropdown, { type Choice } from "./Dropdown";
+import { fetchGames, type Listed, type Site } from "./games";
+import { SAMPLE } from "./sample";
+
+type Side = "w" | "b";
+type Tab = "mine" | "paste";
+export interface Preview { fens: string[]; last: { from: string; to: string }; title: string }
+interface Props {
+  savedPgn: string; level: number; onLevel: (n: number) => void;
+  progress: [number, number] | null; error: string; dueCount: number;
+  onRun: (pgn: string, side: Side) => void; onStop: () => void; onLearn: () => void;
+}
+interface Memory { site: Site; user: string; games: Listed[] | null; picked: number }
+
+const SITES: Choice<Site>[] = [
+  { value: "chesscom", name: "Chess.com", detail: "Last 20 games, up to 3 months" },
+  { value: "lichess", name: "Lichess", detail: "Last 20 games" },
+];
+const LEVELS: Choice<number>[] = [
+  { value: 150_000, name: "Quick", detail: "Fastest, less exact" },
+  { value: 400_000, name: "Normal", detail: "Good for most games" },
+  { value: 1_200_000, name: "Deep", detail: "Slowest, most exact" },
+];
+const EMPTY = new Chess().fen();
+
+// Kept outside the component so the list survives going back from a review.
+let memory: Memory = { site: "chesscom", user: "", games: null, picked: 0 };
+
+/** Null when the text is not a readable game. */
+export function preview(pgn: string): Preview | null {
+  try {
+    const g = loadGame(pgn), last = g.moves[g.moves.length - 1], n = Math.ceil(g.moves.length / 2);
+    return { fens: g.fens, last: { from: last.from, to: last.to }, title: `${g.headers["White"] ?? "White"} vs ${g.headers["Black"] ?? "Black"}, ${n} move${n === 1 ? "" : "s"}` };
+  } catch { return null; }
+}
+
+export default function Start({ savedPgn, level, onLevel, progress, error, dueCount, onRun, onStop, onLearn }: Props) {
+  const [tab, setTab] = useState<Tab>(memory.games === null && savedPgn ? "paste" : "mine");
+  const [text, setText] = useState(savedPgn);
+  const [site, setSite] = useState(memory.site);
+  const [user, setUser] = useState(memory.user);
+  const [games, setGames] = useState(memory.games);
+  const [picked, setPicked] = useState(memory.picked);
+  const [loading, setLoading] = useState(false);
+  const [importError, setImportError] = useState("");
+
+  const chosen = games === null ? null : games.at(picked) ?? null;
+  const pgn = tab === "paste" ? text : chosen === null ? "" : chosen.pgn;
+  const side: Side = tab === "mine" && chosen !== null ? chosen.side : "w";
+  const game = useMemo(() => (pgn.trim() ? preview(pgn) : null), [pgn]);
+  const busy = progress !== null;
+  const fen = game === null ? EMPTY : progress === null ? game.fens[game.fens.length - 1] : game.fens[Math.min(progress[0], game.fens.length - 1)];
+  const mark = game !== null && !busy ? game.last : { from: "", to: "" };
+
+  async function find(e: FormEvent) {
+    e.preventDefault(); setImportError(""); setLoading(true); setGames(null);
+    try {
+      const found = await fetchGames(site, user);
+      setGames(found); setPicked(0);
+      memory = { site, user, games: found, picked: 0 };
+    } catch (x) { setImportError(x instanceof Error ? x.message : "Import failed."); }
+    finally { setLoading(false); }
+  }
+  function choose(i: number) { setPicked(i); memory = { ...memory, picked: i }; }
+
+  return (
+    <main className="st">
+      <section className="stage">
+        <Board fen={fen} from={mark.from} to={mark.to} flip={side === "b"} />
+        <p>{game === null ? "Your game will show here" : game.title}</p>
+      </section>
+      <section className="panel"><div className="col">
+        <div><h1>Find out where the game turned</h1><p className="lead">Every move rated, what you should have played, and a coach who tells you off.</p></div>
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === "mine"} disabled={busy} onClick={() => setTab("mine")}>My games</button>
+          <button role="tab" aria-selected={tab === "paste"} disabled={busy} onClick={() => setTab("paste")}>Paste a game</button>
+        </div>
+        {tab === "mine" ? (
+          <div className="pane" role="tabpanel">
+            <form className="row" onSubmit={find}>
+              <div className="pick-site"><Dropdown label="Site" choices={SITES} value={site} onChange={setSite} disabled={busy} opensUp={false} /></div>
+              <input className="in" aria-label="Username" placeholder="Username" value={user} disabled={busy} onChange={(e) => setUser(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+              <button className="btn" disabled={loading || busy}>Show games</button>
+            </form>
+            <div className="games">
+              {loading && <div aria-label="Loading games">{[0, 1, 2].map((i) => <div key={i} className="game sk"><i /><i /></div>)}</div>}
+              {importError && <p className="err" role="alert">{importError}</p>}
+              {!loading && !importError && games === null && <p className="hint">Enter your username to see your last finished games.</p>}
+              {games !== null && games.length === 0 && <p className="hint">No finished standard games found.</p>}
+              {games !== null && games.map((g, i) => (
+                <button key={g.id} className="game" aria-pressed={i === picked} disabled={busy} onClick={() => choose(i)}>
+                  <span className={`res ${g.result}`}>{g.result}</span><b>{g.rival}{g.rivalRating ? ` (${g.rivalRating})` : ""}</b>
+                  <span className="date">{new Date(g.time).toLocaleDateString()}</span><small>{g.side === "w" ? "White" : "Black"}, {g.speed}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="pane" role="tabpanel">
+            <textarea className="in" aria-label="Game PGN" value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder="1. e4 e5 2. Nf3 Nc6 ..." spellCheck={false} />
+            <div className="row"><button className="link" disabled={busy} onClick={() => setText(SAMPLE)}>Use a sample game</button>{text.trim() !== "" && game === null && <span className="err">This is not a complete game yet.</span>}</div>
+          </div>
+        )}
+        {error && <p className="err" role="alert">{error}</p>}
+        {progress !== null ? (
+          <div className="working" aria-live="polite">
+            <div className="row"><b>Checked {progress[0]} of {progress[1]} positions</b><button className="link" onClick={onStop}>Stop</button></div>
+            <div className="prog" role="progressbar" aria-label="Analysis" aria-valuemin={0} aria-valuemax={progress[1]} aria-valuenow={progress[0]}><div style={{ transform: `scaleX(${progress[0] / progress[1]})` }} /></div>
+          </div>
+        ) : (
+          <div className="row"><div className="pick-level"><Dropdown label="Analysis level" choices={LEVELS} value={level} onChange={onLevel} disabled={false} opensUp /></div><button className="btn p" disabled={game === null} onClick={() => onRun(pgn, side)}>Analyse game</button></div>
+        )}
+        {dueCount > 0 && !busy && <button className="learn" onClick={onLearn}><b>Learn now</b><span>{dueCount} of your mistakes {dueCount === 1 ? "is" : "are"} ready to practise</span></button>}
+      </div></section>
+    </main>
+  );
+}

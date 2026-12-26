@@ -37,12 +37,13 @@ export class Engine {
   /**
    * Best three lines, scored from White's point of view.
    * A fixed node count on a cleared hash gives the same answer every time, on any device.
+   * With `only`, the search looks at just those moves (UCI notation).
    */
-  async analyse(fen: string, nodes: number): Promise<Line[]> {
+  async analyse(fen: string, nodes: number, only: string[]): Promise<Line[]> {
     const sign = fen.split(" ")[1] === "w" ? 1 : -1;
     await this.run(["ucinewgame", "isready"], "readyok");
     const out: Line[] = [];
-    await this.run([`position fen ${fen}`, `go nodes ${nodes}`], "bestmove", (l) => {
+    await this.run([`position fen ${fen}`, `go nodes ${nodes}${only.length ? ` searchmoves ${only.join(" ")}` : ""}`], "bestmove", (l) => {
       const m = l.match(/multipv (\d+) score (cp|mate) (-?\d+) .*? pv (.+)$/);
       if (!m || /(lower|upper)bound/.test(l)) return;
       const n = +m[3] * sign;
@@ -81,9 +82,9 @@ export class EnginePool {
   }
 
   /** A search that is no longer wanted when its turn comes returns no lines. */
-  async analyse(fen: string, nodes: number, wanted: () => boolean): Promise<Line[]> {
+  async analyse(fen: string, nodes: number, only: string[], wanted: () => boolean): Promise<Line[]> {
     const e = await this.take();
-    try { return wanted() ? await e.analyse(fen, nodes) : []; } finally { this.give(e); }
+    try { return wanted() ? await e.analyse(fen, nodes, only) : []; } finally { this.give(e); }
   }
 
   close() { this.engines.forEach((e) => e.close()); }
