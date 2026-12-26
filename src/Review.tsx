@@ -1,0 +1,283 @@
+import { Chess, type Move } from "chess.js";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { candidates, judge, winChance, type Option, type Position, type Rating, type Reviewed, type Step } from "./analyse";
+import { BADGE, RATINGS } from "./badges";
+import Board, { pieceUrl } from "./Board";
+import type { Opening } from "./book";
+import { advise, comment, optionTag, showEval, tryComment } from "./coach";
+import type { Line } from "./engine";
+import { explain, isBrilliant, outcome } from "./idea";
+import { fromReview, type Puzzle } from "./puzzles";
+import { hush, moveSound, speak } from "./sound";
+import { arrowsFor, loosePieces, type Arrow } from "./threats";
+import { branch, previousFen, tryMove, variationFen, walk, type Variation } from "./variation";
+
+export interface Result { moves: Reviewed[]; positions: Position[]; white: string; black: string; opening: Opening }
+type Side = "w" | "b";
+type Evals = Record<string, Line[]>;
+interface Props {
+  res: Result; startSide: Side;
+  evaluate: (fen: string, wanted: () => boolean) => Promise<Line[]>;
+  onNew: () => void; onTrain: (p: Puzzle[]) => void;
+}
+
+const BAD: Rating[] = ["mistake", "miss", "blunder"];
+const PROMOTIONS = ["q", "r", "b", "n"];
+const toStep = (m: Move): Step => ({ san: m.san, from: m.from, to: m.to, fen: m.after });
+
+function Badge({ rating }: { rating: Rating }) {
+  const [symbol, background, color] = BADGE[rating];
+  return <span className="badge" style={{ background, color }}>{symbol}</span>;
+}
+
+function Graph({ chances, moves, ply, onGo }: { chances: number[]; moves: Reviewed[]; ply: number; onGo: (n: number) => void }) {
+  const n = moves.length;
+  const points = chances.map((c, i) => `${i},${100 - c}`).join(" ");
+  const scrub = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    onGo(Math.round(((e.clientX - r.left) / r.width) * n));
+  };
+  return (
+    <div className="graph" role="slider" tabIndex={0} aria-label="Move" aria-valuemin={0} aria-valuemax={n} aria-valuenow={ply} aria-valuetext={ply > 0 ? moves.at(ply - 1)?.label ?? "" : "Start"}
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); scrub(e); }} onPointerMove={(e) => { if (e.buttons) scrub(e); }}>
+      <svg viewBox={`0 0 ${n} 100`} preserveAspectRatio="none" aria-hidden="true">
+        <polygon points={`0,50 ${points} ${n},50`} fill="var(--acc)" opacity=".16" />
+        <line x1="0" x2={n} y1="50" y2="50" stroke="var(--mut)" opacity=".5" vectorEffect="non-scaling-stroke" />
+        <polyline points={points} fill="none" stroke="var(--acc)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <u style={{ left: `${(ply / n) * 100}%` }} />
+      {moves.filter((m) => BAD.includes(m.rating)).map((m) => <b key={m.ply} style={{ left: `${(m.ply / n) * 100}%`, top: `${100 - chances[m.ply]}%`, background: BADGE[m.rating][1] }} />)}
+    </div>
+  );
+}
+
+export default function Review({ res, startSide, evaluate, onNew, onTrain }: Props) {
+  const { moves } = res;
+  const [ply, setPly] = useState(0);
+  const [side, setSide] = useState<Side>(startSide);
+  const [line, setLine] = useState<Variation | null>(null);
+  const [pick, setPick] = useState("");
+  const [promotion, setPromotion] = useState<Move[]>([]);
+  const [voice, setVoice] = useState(true);
+  const [threats, setThreats] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [evals, setEvals] = useState<Evals>(() => Object.fromEntries(res.positions.map((p) => [p.fen, p.lines])));
+  const [failed, setFailed] = useState<{ fen: string; message: string } | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  const played = ply > 0 ? moves.at(ply - 1) ?? null : null;
+  const gameFen = res.positions[ply].fen;
+  const fen = line === null ? gameFen : variationFen(line);
+  const step = line === null ? null : line.steps.at(line.at - 1) ?? null;
+  const before = line === null ? null : previousFen(line);
+  const legal = useMemo(() => new Chess(fen).moves({ verbose: true }), [fen]);
+  const chances = useMemo(() => res.positions.map((p) => winChance(p.lines[0].cp)), [res]);
+  const tips = useMemo(() => advise(moves, side), [moves, side]);
+  const puzzles = useMemo(() => fromReview(moves, side, `${res.white} vs ${res.black}`), [moves, side, res]);
+
+  const linesAt = (f: string): Line[] | null => evals[f] ?? null;
+  const missing = [before, fen].find((f) => f !== null && linesAt(f) === null) ?? null;
+  const wanted = useRef<string | null>(null);
+  wanted.current = missing;
+
+  useEffect(() => {
+    if (missing === null) return;
+    evaluate(missing, () => wanted.current === missing).then(
+      (lines) => { if (lines.length) { setEvals((old) => ({ ...old, [missing]: lines })); setFailed(null); } },
+      (e: unknown) => setFailed({ fen: missing, message: e instanceof Error ? e.message : "The engine stopped." }),
+    );
+  }, [missing]);
+
+  const here = linesAt(fen)?.at(0) ?? null;
+  const parent = before === null ? null : linesAt(before)?.at(0) ?? null;
+  const verdict = step !== null && before !== null && parent !== null && here !== null ? judge(before, step, parent, here) : null;
+  const instead: Option[] = before === null ? played?.options ?? [] : candidates(before, linesAt(before) ?? [], null);
+  const next: Option[] = line === null ? [] : candidates(fen, linesAt(fen) ?? [], null);
+  const best = instead.at(0) ?? null;
+  const loss = line === null ? played?.loss ?? 0 : verdict?.loss ?? 0;
+  const bestIsPlayed = best !== null && best.san === (step?.san ?? played?.san ?? null);
+  const from = line === null ? played?.before ?? fen : before ?? fen;
+  const current = step?.san ?? played?.san ?? null;
+  const brilliant = best === null || played?.rating === "brilliant" ? null : instead.find((o) => o.san !== current && isBrilliant(from, o, best)) ?? null;
+  const suggest = brilliant ?? (best !== null && !bestIsPlayed && loss >= 2 && (line !== null || played?.rating !== "book") ? best : null);
+  const missedBrilliant = useMemo(() => moves.filter((m) => {
+    const top = m.options.at(0) ?? null;
+    return m.color === side && top !== null && m.rating !== "brilliant" && m.options.some((o) => !o.played && isBrilliant(m.before, o, top));
+  }), [moves, side]);
+  const cp = here?.cp ?? parent?.cp ?? 0;
+
+  const arrows = useMemo((): Arrow[] => {
+    if (!threats) return [];
+    if (line === null) return played === null ? [] : arrowsFor(played);
+    const out: Arrow[] = [];
+    const reply = next.at(0)?.steps.at(0) ?? null, better = suggest?.steps.at(0) ?? null;
+    if (reply !== null) out.push({ from: reply.from, to: reply.to, kind: "reply" });
+    if (better !== null) out.push({ from: better.from, to: better.to, kind: "better" });
+    return out;
+  }, [threats, line, played, evals]);
+  const rings = useMemo(() => (threats && (played !== null || line !== null) ? loosePieces(fen) : []), [threats, played, line, fen]);
+
+  function clear() { setPick(""); setPromotion([]); hush(); }
+  function go(n: number, sound: boolean = true) {
+    const p = Math.max(0, Math.min(moves.length, n)), m = p > 0 ? moves.at(p - 1) ?? null : null;
+    clear(); setPly(p); setLine(null);
+    if (m !== null && sound) { moveSound(m.san); if (voice) speak(comment(m)); }
+  }
+  function jump(n: number, sound: boolean = true) { setPlaying(false); go(n, sound); }
+  function show(v: Variation) {
+    clear(); setPlaying(false); setLine(v);
+    const s = v.steps.at(v.at - 1) ?? null;
+    if (s !== null) moveSound(s.san);
+  }
+  function leave() { clear(); setLine(null); }
+  function by(d: 1 | -1) {
+    if (line === null) return jump(ply + d);
+    const v = walk(line, d);
+    if (v === null) return leave();
+    if (v !== line) show(v);
+  }
+  function insteadLine(o: Option) {
+    if (!o.steps.length) return;
+    if (line === null) { if (played !== null) show(branch(null, played.before, o.steps, "engine")); return; }
+    show(line.at === 1 ? branch(null, line.start, o.steps, "engine") : branch({ ...line, at: line.at - 1 }, line.start, o.steps, "engine"));
+  }
+  function make(m: Move) {
+    const follows = line === null ? moves.at(ply) ?? null : null;
+    if (follows !== null && follows.san === m.san) return jump(ply + 1);
+    show(tryMove(line, fen, toStep(m)));
+  }
+  function drop(from: string, to: string) {
+    const tries = legal.filter((m) => m.from === from && m.to === to), first = tries.at(0) ?? null;
+    setPick("");
+    if (first === null) return;
+    if (tries.length > 1) return setPromotion(tries);
+    make(first);
+  }
+  const grab = (sq: string) => { setPromotion([]); setPick(legal.some((m) => m.from === sq) ? sq : ""); };
+  const tap = (sq: string) => (legal.some((m) => m.from === pick && m.to === sq) ? drop(pick, sq) : grab(sq === pick ? "" : sq));
+
+  const keys = useRef(by);
+  keys.current = by;
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); keys.current(e.key === "ArrowRight" ? 1 : -1); }
+      if (e.key === "Escape") leave();
+    };
+    window.addEventListener("keydown", press);
+    return () => { window.removeEventListener("keydown", press); hush(); };
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
+    if (ply >= moves.length) { setPlaying(false); return; }
+    const wait = voice && played !== null ? 1200 + comment(played).length * 65 : 1500;
+    const t = setTimeout(() => go(ply + 1), ply === 0 ? 300 : wait);
+    return () => clearTimeout(t);
+  }, [playing, ply, voice]);
+
+  useEffect(() => {
+    const box = list.current, on = box?.querySelector(".said.on") ?? null;
+    if (box === null || on === null) return;
+    const a = on.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (a.top < b.top + 40 || a.bottom > b.bottom - 40) box.scrollTop += a.top - b.top - b.height * 0.35;
+  }, [ply, line]);
+
+  const top = side === "w" ? res.black : res.white, bottom = side === "w" ? res.white : res.black;
+  const who = played === null ? "" : played.color === side ? "You" : played.color === "w" ? res.white : res.black;
+  const optionRow = (o: Option, key: string, open: () => void) => (
+    <button key={key} className="alt" onClick={open}><b>{o.san}</b><span>{optionTag(o)}: {o.steps.slice(1).map((s) => s.san).join(" ")}</span><strong>{showEval(o.cp, o.mate)}</strong></button>
+  );
+  const skeleton = <div className="skeleton" aria-label="Checking the move"><i /><i /></div>;
+  const moverChance = best === null ? 50 : from.split(" ")[1] === "w" ? winChance(best.cp) : 100 - winChance(best.cp);
+  const title = brilliant !== null ? "A brilliant move was possible" : moverChance < 35 ? "Best defence in a hard position" : line === null ? `${who} should have played` : "Better here";
+  const facts = (idea: string, leads: string) => <>
+    {idea && <p><strong>The idea.</strong> {idea}</p>}
+    {leads && <p><strong>Where it leads.</strong> {leads}</p>}
+  </>;
+  const better = suggest !== null && (
+    <div className="better">
+      <div className="row"><span>{title}</span><b>{suggest.san}</b>{brilliant !== null && <Badge rating="brilliant" />}<button onClick={() => insteadLine(suggest)}>Show me</button></div>
+      {facts(explain(from, suggest.steps, true), outcome(from, suggest.steps, suggest.cp, suggest.mate))}
+      <small>{suggest.steps.map((s) => s.san).join(" ")}</small>
+    </div>
+  );
+  const tried = step === null ? [] : [step, ...(next.at(0)?.steps ?? [])];
+  const afterPlayed = played === null || !played.reply.length ? null : played;
+  const nextPly = res.opening.plies, outside = moves.at(nextPly) ?? null, lastBook = nextPly > 0 ? moves.at(nextPly - 1) ?? null : null;
+
+  return (
+    <main className="rv">
+      <div className="top">
+        <section className="brd">
+          <div className="name">{top}</div>
+          <div className="evalbar" data-flip={side === "b"}><div style={{ height: `${winChance(cp)}%` }} /></div>
+          <div className="holder">
+            <Board fen={fen} from={step?.from ?? played?.from ?? ""} to={step?.to ?? played?.to ?? ""} {...(line === null ? played !== null && { rating: played.rating } : verdict !== null && { rating: verdict.rating })}
+              flip={side === "b"} arrows={arrows} rings={rings} picked={pick} dots={pick ? legal.filter((m) => m.from === pick).map((m) => m.to) : []} onSquare={tap} onGrab={grab} onDrop={drop} />
+            {promotion.length > 0 && <div className="promote" role="group" aria-label="Promote to">
+              {PROMOTIONS.flatMap((p) => promotion.filter((m) => m.promotion === p)).map((m) => <button key={m.san} aria-label={m.san} onClick={() => make(m)}><img alt="" src={pieceUrl(m.color === "w" ? m.san.split("=")[1][0] : m.san.split("=")[1][0].toLowerCase())} /></button>)}
+              <button onClick={() => setPromotion([])}>Cancel</button>
+            </div>}
+          </div>
+          <div className="name">{bottom}<span>{line === null ? "Drag any piece to try your own move" : "You are in a variation"}</span></div>
+        </section>
+        <div className="side">
+          <section className="middle">
+            {line !== null && step !== null && (
+              <div className="try" aria-live="polite">
+                <div className="row"><h2>{line.key === "mine" ? "Your variation" : "Engine line"}</h2><button className="btn" onClick={leave}>Back to the game</button></div>
+                <div className="chips">{line.steps.map((s, i) => <button key={i} className={i === line.at - 1 ? "on" : ""} onClick={() => show({ ...line, at: i + 1 })}>{s.san}</button>)}</div>
+                {failed !== null && failed.fen === missing ? <p className="err" role="alert">{failed.message}</p> : verdict === null ? skeleton :
+                  <><p className="verdict"><Badge rating={verdict.rating} /> <strong>{step.san}</strong> {tryComment(verdict)}</p>{before !== null && facts(explain(before, tried, verdict.loss < 2), outcome(before, tried, verdict.cp, verdict.mate))}{better}</>}
+                {next.length > 0 && <><h2>Best replies</h2>{next.map((o, i) => optionRow(o, `n${i}`, () => show(branch(line, line.start, o.steps, line.key))))}</>}
+              </div>
+            )}
+            <div className="talk" ref={list}>
+              {moves.map((m) => (
+                <div key={m.ply} className={`said${m.ply === ply ? " on" : ""}`}>
+                  <button onClick={() => jump(m.ply)}><strong>{m.label}</strong><Badge rating={m.rating} /><span>{comment(m)}</span></button>
+                  {m.ply === ply && line === null && better}
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="right">
+            {line === null && played !== null && <>
+              <h2>Other choices for {played.label}</h2>
+              {played.options.map((o, i) => optionRow(o, `o${i}`, () => insteadLine(o)))}
+              {afterPlayed !== null && <button className="alt after" onClick={() => show(branch(null, afterPlayed.fen, afterPlayed.reply, "engine"))}><b>What happens next</b><strong>{showEval(afterPlayed.cp, afterPlayed.mate)}</strong><span>{afterPlayed.reply.map((s) => s.san).join(" ")}</span></button>}
+            </>}
+            <h2>Fix these first</h2>
+            <div className="seg"><button aria-pressed={side === "w"} onClick={() => setSide("w")}>{res.white}</button><button aria-pressed={side === "b"} onClick={() => setSide("b")}>{res.black}</button></div>
+            {tips.worst.map((t) => <button key={t.ply} className="fix" onClick={() => jump(t.ply)}><span><b>{t.play}</b> instead of {t.dont}</span><small>{t.why}</small></button>)}
+            <h2>Brilliant chances</h2>
+            {missedBrilliant.length === 0 ? <p className="mut">No missed brilliant move found in the engine's top 3 choices.</p> :
+              missedBrilliant.map((m) => <button key={m.ply} className="fix" onClick={() => jump(m.ply)}><span><b>{m.options.find((o) => !o.played && isBrilliant(m.before, o, m.options[0]))?.san ?? ""}</b> instead of {m.label}</span></button>)}
+            <h2>Habits</h2>
+            <ul>{tips.habits.map((h) => <li key={h}>{h}</li>)}</ul>
+            {puzzles.length > 0 && <button className="btn p wide" onClick={() => { hush(); onTrain(puzzles); }}>Train on {puzzles.length} mistake{puzzles.length > 1 ? "s" : ""}</button>}
+            {res.opening.name && <><h2>Opening</h2><p><b>{res.opening.name}</b></p><p className="mut">{outside === null ? "The whole game follows known moves." : lastBook === null ? "" : `Known moves end at ${lastBook.label}. ${outside.label} is the first move outside the opening book.`}</p></>}
+            <h2>Move ratings</h2>
+            <table><thead><tr><th>Rating</th><th>{res.white}</th><th>{res.black}</th></tr></thead><tbody>
+              {RATINGS.map((r) => <tr key={r}><td><Badge rating={r} />{r}</td>{(["w", "b"] as const).map((c) => <td key={c}>{moves.filter((x) => x.color === c && x.rating === r).length}</td>)}</tr>)}
+            </tbody></table>
+            <h2>Arrows</h2>
+            <button className="btn wide" aria-pressed={threats} onClick={() => setThreats(!threats)}>{threats ? "Hide arrows and rings" : "Show arrows and rings"}</button>
+            <p className="mut">Green arrow: the better move. Red arrow: the strongest reply. Red ring: a piece under attack that is undefended or worth more than its attacker.</p>
+            <p className="mut">Engine: <a href="/engine/COPYING.txt">Stockfish, GPLv3</a>. Pieces: <a href="/pieces/LICENSE.txt">Colin M.L. Burnett, GPLv2+</a></p>
+          </section>
+        </div>
+      </div>
+      <div className="player">
+        <div className="row">
+          <button className="btn s" aria-label="Previous move" onClick={() => by(-1)}>‹</button>
+          <button className="btn p play" onClick={() => { if (playing) { setPlaying(false); hush(); } else { if (line !== null) leave(); if (ply >= moves.length) go(0); setPlaying(true); } }}>{playing ? "Pause" : "Play"}</button>
+          <button className="btn s" aria-label="Next move" onClick={() => by(1)}>›</button>
+        </div>
+        <Graph chances={chances} moves={moves} ply={ply} onGo={(n) => jump(n, false)} />
+        <div className="row"><strong className="eval">{here === null ? "" : showEval(here.cp, here.mate)}</strong><button className="btn" onClick={() => { setVoice(!voice); hush(); }}>{voice ? "Voice on" : "Voice off"}</button><button className="btn" onClick={onNew}>New game</button></div>
+      </div>
+    </main>
+  );
+}

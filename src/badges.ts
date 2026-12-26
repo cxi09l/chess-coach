@@ -6,3 +6,4 @@ export const BADGE: Record<Rating, [string, string, string]> = {
   excellent: ["✓✓", "#C0DD97", "#173404"], good: ["✓", "#EAF3DE", "#173404"], inaccuracy: ["?!", "#FAC775", "#412402"],
   mistake: ["?", "#F0997B", "#4A1B0C"], miss: ["✕", "#ED93B1", "#4B1528"], blunder: ["??", "#C9302F", "#FFFFFF"],
 };
+export const RATINGS: Rating[] = ["book", "brilliant", "great", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];

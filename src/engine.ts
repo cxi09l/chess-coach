@@ -6,6 +6,7 @@ export class Engine {
   private listeners = new Set<(line: string) => void>();
   private failed: Error | null = null;
   private rejecters = new Set<(e: Error) => void>();
+  private queue: Promise<null> = Promise.resolve(null);
 
   constructor() {
     this.w.onmessage = (e) => this.listeners.forEach((f) => f(String(e.data)));
@@ -37,8 +38,15 @@ export class Engine {
   /**
    * Best three lines, scored from White's point of view.
    * A fixed node count on a cleared hash gives the same answer every time, on any device.
+   * Searches run one at a time. One that is no longer wanted when its turn comes returns no lines.
    */
-  async analyse(fen: string, nodes: number): Promise<Line[]> {
+  analyse(fen: string, nodes: number, wanted: () => boolean = () => true): Promise<Line[]> {
+    const job = this.queue.then(() => (wanted() ? this.search(fen, nodes) : []));
+    this.queue = job.then(() => null, () => null);
+    return job;
+  }
+
+  private async search(fen: string, nodes: number): Promise<Line[]> {
     const sign = fen.split(" ")[1] === "w" ? 1 : -1;
     await this.run(["ucinewgame", "isready"], "readyok");
     const out: Line[] = [];

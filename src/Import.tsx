@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fetchGames, type Listed, type Site } from "./import";
+import { fetchGames, type Listed, type Site } from "./games";
 
 // Kept outside the component so the list survives going back from a review.
 let last: { site: Site; user: string; games: Listed[] | null } = { site: "chesscom", user: "", games: null };

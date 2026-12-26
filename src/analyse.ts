@@ -14,8 +14,8 @@ export interface Reviewed {
 }
 export interface Position { fen: string; lines: Line[] }
 
-const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const NAME: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+export const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+export const NAME: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 /** White's winning chances, 0 to 100. Logistic curve used by Lichess. */
 export const winChance = (cp: number) => 100 / (1 + Math.exp(-0.00368208 * cp));
@@ -57,6 +57,27 @@ export function settle(m: Move, pv: string[]): number {
   return net;
 }
 
+export function candidates(fen: string, lines: Line[], played: string | null): Option[] {
+  const s = fen.split(" ")[1] === "w" ? 1 : -1;
+  const top = lines.at(0) ?? null;
+  if (top === null) return [];
+  return lines.filter((l) => l?.pv[0]).map((l) => ({
+    cp: l.cp, mate: l.mate, played: l.pv[0] === played, steps: playLine(fen, l.pv),
+    san: firstMove(fen, l.pv)?.san ?? "", loss: Math.max(0, (winChance(top.cp) - winChance(l.cp)) * s),
+  }));
+}
+
+export interface Verdict { cp: number; mate: number | null; loss: number; rating: Rating; best: string | null; reply: string | null }
+
+/** Rates a move the visitor tries out, on the same scale as the game. */
+export function judge(fen: string, step: Step, before: Line, after: Line): Verdict {
+  const s = fen.split(" ")[1] === "w" ? 1 : -1;
+  const best = firstMove(fen, before.pv)?.san ?? null;
+  const loss = best === step.san ? 0 : Math.max(0, (winChance(before.cp) - winChance(after.cp)) * s);
+  const rating = best === step.san ? "best" : loss < 2 ? "excellent" : loss < 5 ? "good" : loss < 10 ? "inaccuracy" : loss < 20 ? "mistake" : "blunder";
+  return { cp: after.cp, mate: after.mate, loss, rating, best, reply: firstMove(step.fen, after.pv)?.san ?? null };
+}
+
 export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[] {
   const win = pos.map((p) => winChance(p.lines[0].cp));
   const losses: number[] = [];
@@ -91,10 +112,7 @@ export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[
       fen: m.after, cp: next.cp, mate: next.mate, loss, rating,
       best: bestMove?.san ?? "", bestLine: toSan(m.before, top.pv), replyLine: toSan(m.after, next.pv),
       before: m.before, reply: playLine(m.after, next.pv),
-      options: pos[i].lines.filter((l) => l?.pv[0]).map((l) => ({
-        cp: l.cp, mate: l.mate, played: l.pv[0] === m.lan, steps: playLine(m.before, l.pv),
-        san: firstMove(m.before, l.pv)?.san ?? "", loss: Math.max(0, (win[i] - winChance(l.cp)) * s),
-      })),
+      options: candidates(m.before, pos[i].lines, m.lan),
       hung: loss >= 10 && reply?.captured && net <= -1 ? NAME[reply.captured] : null,
       missedCapture: loss >= 10 && bestMove?.captured && !isBest ? NAME[bestMove.captured] : null,
     };

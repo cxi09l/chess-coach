@@ -1,4 +1,4 @@
-import type { Option, Rating, Reviewed } from "./analyse";
+import type { Option, Rating, Reviewed, Verdict } from "./analyse";
 
 const OPEN: Record<Rating, string[]> = {
   book: ["Book move.", "Known theory.", "Still in the book."],
@@ -29,6 +29,18 @@ export const speakable = (t: string) =>
   t.replace(/O-O-O/g, "castles queenside").replace(/O-O/g, "castles kingside")
     .replace(/\b([NBRQK])([a-h1-8]?)(x?)([a-h][1-8])/g, (_, p, d, x, q) => `${PIECE[p]} ${d ? d + " " : ""}${x ? "takes " : ""}${q}`)
     .replace(/\b([a-h])x([a-h][1-8])/g, "$1 takes $2").replace(/\+/g, " check").replace(/#/g, " checkmate").replace(/Nooo/, "No");
+
+export const showEval = (cp: number, mate: number | null): string =>
+  mate !== null ? (mate ? `Mate in ${Math.abs(mate)}` : "Checkmate") : `${cp > 0 ? "+" : ""}${(cp / 100).toFixed(1)}`;
+
+export function tryComment(v: Verdict): string {
+  if (v.mate === 0) return "Checkmate!";
+  if (v.reply === null) return "That ends the game in a draw.";
+  if (v.best === null || v.rating === "best") return `Best move here. The strongest reply is ${v.reply}.`;
+  if (v.loss < 5) return `That works. ${v.best} is the first choice, but only just.`;
+  if (v.loss < 10) return `Playable, but ${v.best} is better.`;
+  return `That does not work. The problem is ${v.reply}. Try ${v.best}.`;
+}
 
 export function optionTag(o: Option) {
   if (o.played) return "what was played";

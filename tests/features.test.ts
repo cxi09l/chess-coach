@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { fetchGames } from "../src/import";
+import { fetchGames } from "../src/games";
 import { grade, type Puzzle } from "../src/puzzles";
 import { loosePieces } from "../src/threats";
 afterEach(() => vi.unstubAllGlobals());
