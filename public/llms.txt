@@ -1,0 +1,9 @@
+# Chess Coach
+
+> Free chess game analysis in the browser. It rates every move, shows the better move with the idea behind it, and finds missed brilliant moves.
+
+- Input: a PGN, or finished games imported by Chess.com or Lichess username.
+- Engine: Stockfish, running on the visitor's device. No account is needed.
+- For finished games only, not for help during a live game.
+
+- [Analyse a game](https://chess-coach-bry.pages.dev/)

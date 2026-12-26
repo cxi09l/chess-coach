@@ -74,7 +74,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
         <p>{game === null ? "Your game will show here" : game.title}</p>
       </section>
       <section className="panel"><div className="col">
-        <div><h1>Find out where the game turned</h1><p className="lead">Every move rated, what you should have played, and a coach who tells you off.</p></div>
+        <div><h1>Find out where the game turned</h1><p className="lead">Free chess game analysis. Every move rated, what you should have played, and a coach who tells you off.</p></div>
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={tab === "mine"} disabled={busy} onClick={() => setTab("mine")}>My games</button>
           <button role="tab" aria-selected={tab === "paste"} disabled={busy} onClick={() => setTab("paste")}>Paste a game</button>
