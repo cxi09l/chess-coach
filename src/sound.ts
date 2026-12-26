@@ -2,8 +2,30 @@ import { speakable } from "./coach";
 import { playClips, script, stopClips } from "./voice";
 
 let context: AudioContext | null = null;
-const audio = (): AudioContext => (context ??= new AudioContext());
-const AFTER_MOVE = 0.3;
+const AFTER_MOVE = 0.3, START_WAIT = 1000;
+
+/** On iPhones the silent switch mutes web sound unless the page says it plays media, like a video does. */
+function audio(): AudioContext {
+  if (context !== null) return context;
+  const session: unknown = Reflect.get(navigator, "audioSession");
+  if (typeof session === "object" && session !== null) Reflect.set(session, "type", "playback");
+  return (context = new AudioContext());
+}
+
+/** Phones start sound only inside a tap, and stop it again after a call or a locked screen. */
+export function unlockOnTap(): () => void {
+  const wake = () => { const ac = audio(); if (ac.state !== "running") ac.resume().catch((e: unknown) => console.warn("Sound could not start.", e)); };
+  const events = ["click", "touchend", "keydown"];
+  events.forEach((e) => document.addEventListener(e, wake, { passive: true }));
+  return () => events.forEach((e) => document.removeEventListener(e, wake));
+}
+
+/** False when the browser still waits for a tap. Its own promise can stay open forever, so there is a time limit. */
+async function ready(ac: AudioContext): Promise<boolean> {
+  if (ac.state === "running") return true;
+  await Promise.race([ac.resume(), new Promise((done) => { setTimeout(done, START_WAIT); })]);
+  return ac.state === "running";
+}
 
 function tone(ac: AudioContext, hz: number, at: number, len: number) {
   const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
@@ -15,7 +37,7 @@ function tone(ac: AudioContext, hz: number, at: number, len: number) {
 export async function moveSound(san: string) {
   try {
     const ac = audio();
-    if (ac.state !== "running") await ac.resume();
+    if (!(await ready(ac))) return;
     tone(ac, 720, 0, 0.16);
     if (san.includes("x")) tone(ac, 1100, 0.07, 0.2);
     if (san[0] === "O") tone(ac, 720, 0.14, 0.16);
@@ -46,7 +68,7 @@ async function say(text: string, mine: number): Promise<null> {
   if (clips !== null) {
     try {
       const ac = audio();
-      if (ac.state !== "running") await ac.resume();
+      if (!(await ready(ac))) return null;
       if (mine === turn) await playClips(ac, clips, AFTER_MOVE);
       return null;
     } catch (e) { console.warn("The recorded voice could not play.", e); }

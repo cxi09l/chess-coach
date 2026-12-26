@@ -6,6 +6,7 @@ import { add, due, load, type Puzzle } from "./puzzles";
 import Play from "./Play";
 import Review, { type Result } from "./Review";
 import { SCAN_NODES } from "./scan";
+import { unlockOnTap } from "./sound";
 import Start from "./Start";
 import { loadResult, pruneResults, resultKey, saveResult } from "./store";
 import Trainer from "./Trainer";
@@ -25,6 +26,7 @@ export default function App() {
   const job = useRef(0);
   const stopEngine = () => { engine.current?.then((e) => e.close(), () => null); engine.current = null; };
   useEffect(() => { void pruneResults(); return stopEngine; }, []);
+  useEffect(unlockOnTap, []);
 
   async function search(fen: string, nodes: number, only: string[], wanted: () => boolean): Promise<Line[]> {
     const end = terminal(fen);
