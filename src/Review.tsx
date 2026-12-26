@@ -23,6 +23,7 @@ interface Props {
   onNew: () => void; onTrain: (p: Puzzle[]) => void;
 }
 
+const NO_LINES: Line[] = [], NO_MOVES: Option[] = [];
 const BAD: Rating[] = ["mistake", "miss", "blunder"];
 const toStep = (m: Move): Step => ({ san: m.san, from: m.from, to: m.to, fen: m.after });
 
@@ -111,7 +112,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
     );
   }, [target]);
 
-  const brilliantAt = (f: string): Option[] => allBrilliant(f, linesAt(f) ?? [], foundAt(f) ?? []);
+  const brilliantAt = (f: string): Option[] => allBrilliant(f, linesAt(f) ?? NO_LINES, foundAt(f) ?? NO_MOVES);
 
   const here = linesAt(fen)?.at(0) ?? null;
   const parent = before === null ? null : linesAt(before)?.at(0) ?? null;
@@ -125,7 +126,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const brilliant = best === null || (line === null && played?.rating === "brilliant") ? null : brilliantAt(from).find((o) => o.san !== current) ?? null;
   const suggest = brilliant ?? (best !== null && !bestIsPlayed && loss >= 2 && (line !== null || played?.rating !== "book") ? best : null);
   const missedBrilliant = useMemo(() => moves.filter((m) => m.color === side && m.rating !== "brilliant").flatMap((m) => {
-    const o = allBrilliant(m.before, evals[m.before] ?? [], found[m.before] ?? []).find((x) => x.san !== m.san) ?? null;
+    const o = allBrilliant(m.before, evals[m.before] ?? NO_LINES, found[m.before] ?? NO_MOVES).find((x) => x.san !== m.san) ?? null;
     return o === null ? [] : [{ move: m, san: o.san }];
   }), [moves, side, evals, found]);
   const missedAt = new Map(missedBrilliant.map((b) => [b.move.ply, b.san]));

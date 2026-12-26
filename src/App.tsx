@@ -29,8 +29,12 @@ export default function App() {
   async function search(fen: string, nodes: number, only: string[], wanted: () => boolean): Promise<Line[]> {
     const end = terminal(fen);
     if (end !== null) return [end];
-    const key = resultKey(fen, nodes, only), saved = await loadResult(key);
-    if (saved !== null) return saved;
+    const key = resultKey(fen, nodes, only);
+    // A quick scan is happy with any deeper result that is already saved.
+    for (const n of nodes === SCAN_NODES ? [400_000, 1_200_000, 150_000, nodes] : [nodes]) {
+      const saved = await loadResult(resultKey(fen, n, only));
+      if (saved !== null) return saved;
+    }
     if (!wanted()) return [];
     const pool = (engine.current ??= EnginePool.start(poolSize(navigator.hardwareConcurrency)));
     try {

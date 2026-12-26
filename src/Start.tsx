@@ -8,6 +8,7 @@ import type { Line } from "./engine";
 import { SAMPLE } from "./sample";
 import { lastUser, loadPlayer, rememberUser, savePlayer } from "./store";
 import { loadScans, matches, saveScans, scanGame, type Filter, type Scan } from "./scan";
+import { inWorker } from "./scanWorker";
 
 type Side = "w" | "b";
 type Tab = "mine" | "paste";
@@ -70,7 +71,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
     if (waiting === null) return;
     let live = true;
     const wanted = () => live;
-    scanGame(waiting.pgn, waiting.side, (f, only) => scan(f, only, wanted), wanted).then(
+    scanGame(waiting.pgn, waiting.side, (f, only) => scan(f, only, wanted), wanted, inWorker).then(
       (found) => { if (found !== null) setScans((old) => { const all = { ...old, [waiting.id]: found }; saveScans(all); return all; }); },
       () => { if (live) setSkipped((old) => [...old, waiting.id]); },
     );

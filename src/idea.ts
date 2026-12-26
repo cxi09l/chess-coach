@@ -29,11 +29,15 @@ export function isBrilliant(fen: string, o: Option, best: Option): boolean {
   return isSacrifice(moves[0], moves.at(1) ?? null, exchange(moves));
 }
 
-/** Legal moves (UCI) that let the opponent win at least two points at once. The engine decides which are sound. */
+/** Legal moves (UCI) that leave a piece attacked and worth at least two points more than the move won. The engine decides which are sound. */
 export function sacrifices(fen: string): string[] {
-  return new Chess(fen).moves({ verbose: true })
-    .filter((m) => new Chess(m.after).moves({ verbose: true }).some((r) => r.captured && gain(r) - gain(m) >= 2))
-    .map((m) => m.lan);
+  const g = new Chess(fen), me = g.turn(), foe = me === "w" ? "b" : "w";
+  return g.moves({ verbose: true }).filter((m) => {
+    g.move({ from: m.from, to: m.to, promotion: m.promotion });
+    const offered = g.board().flat().some((p) => p !== null && p.color === me && VALUE[p.type] - gain(m) >= 2 && g.isAttacked(p.square, foe));
+    g.undo();
+    return offered;
+  }).map((m) => m.lan);
 }
 
 /** Sacrifices from a search of only those moves, kept when they are nearly as good as the best move. */
@@ -44,6 +48,15 @@ export function brilliantMoves(fen: string, best: Line, tested: Line[]): Option[
 
 /** The one answer for a position: brilliant moves among the engine's top choices, then those from the sacrifice search. */
 export function allBrilliant(fen: string, lines: Line[], found: Option[]): Option[] {
+  const known = answers.get(lines) ?? null;
+  if (known !== null && known.fen === fen && known.found === found) return known.all;
+  const all = findBrilliant(fen, lines, found);
+  answers.set(lines, { fen, found, all });
+  return all;
+}
+const answers = new WeakMap<Line[], { fen: string; found: Option[]; all: Option[] }>();
+
+function findBrilliant(fen: string, lines: Line[], found: Option[]): Option[] {
   const top = candidates(fen, lines, null), best = top.at(0) ?? null;
   const first = best === null ? [] : top.filter((o) => isBrilliant(fen, o, best));
   return [...first, ...found.filter((o) => !first.some((x) => x.san === o.san))];

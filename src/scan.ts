@@ -1,4 +1,4 @@
-import { loadGame, review } from "./analyse";
+import { loadGame, review, type Position } from "./analyse";
 import type { Line } from "./engine";
 import { allBrilliant, brilliantMoves, sacrifices } from "./idea";
 
@@ -7,24 +7,38 @@ export type Filter = "all" | "played" | "missed" | "blunders" | "clean";
 export const SCAN_NODES = 60_000;
 const KEY = "scans-2", KEEP = 200;
 
-/** A quick look at one side of a game. The full review searches deeper and can disagree. Null when stopped. */
-export async function scanGame(pgn: string, side: "w" | "b", search: (fen: string, only: string[]) => Promise<Line[]>, wanted: () => boolean): Promise<Scan | null> {
-  const g = loadGame(pgn);
-  const positions = await Promise.all(g.fens.map(async (fen) => ({ fen, lines: await search(fen, []) })));
-  if (!wanted()) return null;
-  const mine = review(g.moves, positions).filter((m) => m.color === side);
-  const missed = await Promise.all(mine.filter((m) => m.rating !== "brilliant").map(async (m) => {
-    const { lines } = positions[m.ply - 1], other = (o: { san: string }) => o.san !== m.san;
-    if (allBrilliant(m.before, lines, []).some(other)) return true;
+type Side = "w" | "b";
+/** A position where a sacrifice may still be missed, and the moves the engine must test. */
+export interface Open { fen: string; san: string; best: Line; tries: string[] }
+export interface FirstPass { played: number; missed: number; blunders: number; open: Open[] }
+export type Tested = Open & { lines: Line[] };
+export interface Compute { first: (pgn: string, side: Side, positions: Position[]) => Promise<FirstPass>; second: (tested: Tested[]) => Promise<number> }
+export type Task = { id: number; kind: "first"; pgn: string; side: Side; positions: Position[] } | { id: number; kind: "second"; tested: Tested[] };
+export type Reply = { id: number; kind: "first"; value: FirstPass } | { id: number; kind: "second"; value: number } | { id: number; kind: "error"; message: string };
+
+export function firstPass(pgn: string, side: Side, positions: Position[]): FirstPass {
+  const mine = review(loadGame(pgn).moves, positions).filter((m) => m.color === side), open: Open[] = [];
+  let missed = 0;
+  for (const m of mine) {
+    const { lines } = positions[m.ply - 1];
+    if (m.rating === "brilliant") continue;
+    if (allBrilliant(m.before, lines, []).some((o) => o.san !== m.san)) { missed++; continue; }
     const tries = sacrifices(m.before);
-    return tries.length > 0 && brilliantMoves(m.before, lines[0], await search(m.before, tries)).some(other);
-  }));
+    if (tries.length) open.push({ fen: m.before, san: m.san, best: lines[0], tries });
+  }
+  return { played: mine.filter((m) => m.rating === "brilliant").length, missed, blunders: mine.filter((m) => m.rating === "blunder").length, open };
+}
+export const secondPass = (tested: Tested[]): number => tested.filter((t) => brilliantMoves(t.fen, t.best, t.lines).some((o) => o.san !== t.san)).length;
+export const direct: Compute = { first: async (pgn, side, positions) => firstPass(pgn, side, positions), second: async (tested) => secondPass(tested) };
+
+/** A quick look at one side of a game. The full review searches deeper and can disagree. Null when stopped. */
+export async function scanGame(pgn: string, side: Side, search: (fen: string, only: string[]) => Promise<Line[]>, wanted: () => boolean, compute: Compute): Promise<Scan | null> {
+  const positions = await Promise.all(loadGame(pgn).fens.map(async (fen) => ({ fen, lines: await search(fen, []) })));
   if (!wanted()) return null;
-  return {
-    played: mine.filter((m) => m.rating === "brilliant").length,
-    missed: missed.filter(Boolean).length,
-    blunders: mine.filter((m) => m.rating === "blunder").length,
-  };
+  const { open, ...counts } = await compute.first(pgn, side, positions);
+  const tested = await Promise.all(open.map(async (o) => ({ ...o, lines: await search(o.fen, o.tries) })));
+  if (!wanted()) return null;
+  return { ...counts, missed: counts.missed + (await compute.second(tested)) };
 }
 
 export function matches(scan: Scan | null, filter: Filter): boolean {
