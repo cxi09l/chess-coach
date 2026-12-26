@@ -13,6 +13,8 @@ export interface Reviewed {
   before: string; options: Option[]; reply: Step[];
   /** The piece a brilliant move gives up. */
   sacrificed: string | null;
+  /** Counts moves with the same rating, so the coach does not repeat a line. */
+  nth: number;
 }
 export interface Position { fen: string; lines: Line[] }
 
@@ -126,7 +128,7 @@ export function judge(fen: string, step: Step, before: Line, after: Line): Verdi
 
 export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[] {
   const win = pos.map((p) => winChance(p.lines[0].cp));
-  const losses: number[] = [];
+  const losses: number[] = [], counts = new Map<Rating, number>();
   return moves.map((m, i) => {
     const s = m.color === "w" ? 1 : -1;
     const [top, second] = pos[i].lines;
@@ -151,6 +153,8 @@ export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[
     else if (loss >= 10 && (losses[i - 1] ?? 0) >= 10 && (win[i - 1] - win[i + 1]) * s < 10) rating = "miss";
     else rating = loss < 2 ? "excellent" : loss < 5 ? "good" : loss < 10 ? "inaccuracy" : loss < 20 ? "mistake" : "blunder";
 
+    const nth = counts.get(rating) ?? moves.length;
+    counts.set(rating, nth + 1);
     const bestMove = firstMove(m.before, top.pv);
     const n = Math.floor(i / 2) + 1;
     return {
@@ -158,7 +162,7 @@ export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[
       fen: m.after, cp: next.cp, mate: next.mate, loss, rating,
       best: bestMove?.san ?? "", bestLine: toSan(m.before, top.pv), replyLine: toSan(m.after, next.pv),
       before: m.before, reply: playLine(m.after, next.pv),
-      sacrificed: rating === "brilliant" ? sacrificedPiece(m, reply) : null,
+      sacrificed: rating === "brilliant" ? sacrificedPiece(m, reply) : null, nth,
       options: candidates(m.before, pos[i].lines, m.lan),
       hung: loss >= 10 && reply?.captured && net <= -1 ? NAME[reply.captured] : null,
       missedCapture: loss >= 10 && bestMove?.captured && !isBest ? NAME[bestMove.captured] : null,

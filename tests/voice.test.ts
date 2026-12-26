@@ -12,7 +12,7 @@ const recorded = (text: string): string[] => {
   return clips;
 };
 const SANS = ["e4", "exd5", "Nf3", "Nxe5+", "Rgh5", "R1xa3", "Qh8#", "O-O", "O-O-O+", "e8=Q+", "bxa1=N", "Bxc4", "bxc4", "Kf7"];
-const MOVE: Reviewed = { ply: 1, label: "1. a3", san: "a3", from: "a2", to: "a3", color: "w", fen: "", cp: 0, mate: null, loss: 12, rating: "mistake", best: "Nxe5", bestLine: [], replyLine: ["Rxa8"], hung: null, missedCapture: null, before: "", options: [], reply: [], sacrificed: null };
+const MOVE: Reviewed = { ply: 1, label: "1. a3", san: "a3", from: "a2", to: "a3", color: "w", fen: "", cp: 0, mate: null, loss: 12, rating: "mistake", best: "Nxe5", bestLine: [], replyLine: ["Rxa8"], hung: null, missedCapture: null, before: "", options: [], reply: [], sacrificed: null, nth: 0 };
 
 it("reads moves aloud", () => {
   expect(moveClips("Nxe5+")).toEqual(["knight-takes-e5", "check"]);
@@ -21,8 +21,14 @@ it("reads moves aloud", () => {
   expect(moveClips("e8=Q#")).toEqual(["square-e8", "to-queen", "mate"]);
 });
 it("has a clip for every comment on a game", () => {
-  for (const rating of RATINGS as Rating[]) for (const ply of [1, 2, 3, 4, 5, 6]) for (const san of SANS) for (const hung of [null, "rook", "pawn"]) for (const missedCapture of [null, "queen"]) for (const loss of [0, 7, 30])
-    recorded(comment({ ...MOVE, rating, ply, loss, best: san, replyLine: [san], hung, missedCapture }));
+  for (const rating of RATINGS as Rating[]) for (let nth = 0; nth < 12; nth++) for (const san of SANS) for (const hung of [null, "rook", "pawn", "queen", "bishop", "knight"]) for (const missedCapture of [null, "queen"]) for (const loss of [0, 7, 30])
+    recorded(comment({ ...MOVE, rating, nth, loss, best: san, replyLine: [san], hung, missedCapture }));
+});
+it("says a new line each time, and jokes about the piece that is really lost", () => {
+  const nine = Array.from({ length: 9 }, (_, nth) => comment({ ...MOVE, loss: 0, rating: "blunder", nth }));
+  expect(new Set(nine).size).toBe(9);
+  expect(comment({ ...MOVE, rating: "blunder", hung: "queen" })).toContain("queen");
+  expect(comment({ ...MOVE, san: "Qh7#", rating: "best" })).toContain("CHECKMATE");
 });
 it("has a clip for every comment on a tried move", () => {
   const base: Verdict = { cp: 0, mate: null, loss: 0, rating: "best", best: "e4", reply: "e5", sacrificed: null };

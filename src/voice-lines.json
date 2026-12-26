@@ -448,6 +448,786 @@
      1.05
     ]
    ]
+  },
+  "brilliant": {
+   "id": "brilliant",
+   "say": []
+  },
+  "Somebody did their homework.": {
+   "id": "somebody-did-their-homework",
+   "say": [
+    [
+     "Somebody did their homework.",
+     1.12
+    ]
+   ]
+  },
+  "Straight from the textbook.": {
+   "id": "straight-from-the-textbook",
+   "say": [
+    [
+     "Straight from the textbook.",
+     1.12
+    ]
+   ]
+  },
+  "The old masters are nodding.": {
+   "id": "the-old-masters-are-nodding",
+   "say": [
+    [
+     "The old masters are nodding.",
+     1.12
+    ]
+   ]
+  },
+  "So far, so normal.": {
+   "id": "so-far-so-normal",
+   "say": [
+    [
+     "So far, so normal.",
+     1.12
+    ]
+   ]
+  },
+  "Hello! Where did that come from?": {
+   "id": "hello-where-did-that-come-from",
+   "say": [
+    [
+     "Hello!",
+     0.95
+    ],
+    [
+     "Where did that come from?",
+     1.12
+    ]
+   ]
+  },
+  "The only good move, and you found it!": {
+   "id": "the-only-good-move-and-you-found-it",
+   "say": [
+    [
+     "The only good move, and you found it!",
+     1.12
+    ]
+   ]
+  },
+  "That is a grown up chess move!": {
+   "id": "that-is-a-grown-up-chess-move",
+   "say": [
+    [
+     "That is a grown up chess move!",
+     1.12
+    ]
+   ]
+  },
+  "Ice cold. Absolutely ice cold.": {
+   "id": "ice-cold-absolutely-ice-cold",
+   "say": [
+    [
+     "Ice cold.",
+     0.95
+    ],
+    [
+     "Absolutely ice cold.",
+     1.12
+    ]
+   ]
+  },
+  "Somebody call the police, because that was a robbery!": {
+   "id": "somebody-call-the-police-because-that-was-a-robbery",
+   "say": [
+    [
+     "Somebody call the police, because that was a robbery!",
+     1.12
+    ]
+   ]
+  },
+  "The computer agrees. The computer is impressed.": {
+   "id": "the-computer-agrees-the-computer-is-impressed",
+   "say": [
+    [
+     "The computer agrees.",
+     1.12
+    ],
+    [
+     "The computer is impressed.",
+     1.12
+    ]
+   ]
+  },
+  "I would shake your hand if I had one.": {
+   "id": "i-would-shake-your-hand-if-i-had-one",
+   "say": [
+    [
+     "I would shake your hand if I had one.",
+     1.12
+    ]
+   ]
+  },
+  "Perfect. Next!": {
+   "id": "perfect-next",
+   "say": [
+    [
+     "Perfect.",
+     0.95
+    ],
+    [
+     "Next!",
+     0.95
+    ]
+   ]
+  },
+  "Exactly right.": {
+   "id": "exactly-right",
+   "say": [
+    [
+     "Exactly right.",
+     0.95
+    ]
+   ]
+  },
+  "Are we sure this is not a robot?": {
+   "id": "are-we-sure-this-is-not-a-robot",
+   "say": [
+    [
+     "Are we sure this is not a robot?",
+     1.12
+    ]
+   ]
+  },
+  "That is the one!": {
+   "id": "that-is-the-one",
+   "say": [
+    [
+     "That is the one!",
+     1.12
+    ]
+   ]
+  },
+  "Look at you, playing chess and everything.": {
+   "id": "look-at-you-playing-chess-and-everything",
+   "say": [
+    [
+     "Look at you, playing chess and everything.",
+     1.12
+    ]
+   ]
+  },
+  "Top of the class.": {
+   "id": "top-of-the-class",
+   "say": [
+    [
+     "Top of the class.",
+     1.12
+    ]
+   ]
+  },
+  "Yes. Yes. A thousand times yes.": {
+   "id": "yes-yes-a-thousand-times-yes",
+   "say": [
+    [
+     "Yes.",
+     0.95
+    ],
+    [
+     "Yes.",
+     0.95
+    ],
+    [
+     "A thousand times yes.",
+     1.12
+    ]
+   ]
+  },
+  "Smooth. Like butter.": {
+   "id": "smooth-like-butter",
+   "say": [
+    [
+     "Smooth.",
+     0.95
+    ],
+    [
+     "Like butter.",
+     0.95
+    ]
+   ]
+  },
+  "Very sensible. Suspiciously sensible.": {
+   "id": "very-sensible-suspiciously-sensible",
+   "say": [
+    [
+     "Very sensible.",
+     0.95
+    ],
+    [
+     "Suspiciously sensible.",
+     0.95
+    ]
+   ]
+  },
+  "I like it. I like it a lot.": {
+   "id": "i-like-it-i-like-it-a-lot",
+   "say": [
+    [
+     "I like it.",
+     1.12
+    ],
+    [
+     "I like it a lot.",
+     1.12
+    ]
+   ]
+  },
+  "Calm, tidy, professional.": {
+   "id": "calm-tidy-professional",
+   "say": [
+    [
+     "Calm, tidy, professional.",
+     1.12
+    ]
+   ]
+  },
+  "No notes.": {
+   "id": "no-notes",
+   "say": [
+    [
+     "No notes.",
+     0.95
+    ]
+   ]
+  },
+  "My grandmother would be proud, and she is very strict.": {
+   "id": "my-grandmother-would-be-proud-and-she-is-very-strict",
+   "say": [
+    [
+     "My grandmother would be proud, and she is very strict.",
+     1.12
+    ]
+   ]
+  },
+  "That will do nicely.": {
+   "id": "that-will-do-nicely",
+   "say": [
+    [
+     "That will do nicely.",
+     1.12
+    ]
+   ]
+  },
+  "Sure. That works.": {
+   "id": "sure-that-works",
+   "say": [
+    [
+     "Sure.",
+     0.95
+    ],
+    [
+     "That works.",
+     0.95
+    ]
+   ]
+  },
+  "It is not flashy, but it pays the bills.": {
+   "id": "it-is-not-flashy-but-it-pays-the-bills",
+   "say": [
+    [
+     "It is not flashy, but it pays the bills.",
+     1.12
+    ]
+   ]
+  },
+  "Fine by me.": {
+   "id": "fine-by-me",
+   "say": [
+    [
+     "Fine by me.",
+     1.12
+    ]
+   ]
+  },
+  "A solid seven out of ten.": {
+   "id": "a-solid-seven-out-of-ten",
+   "say": [
+    [
+     "A solid seven out of ten.",
+     1.12
+    ]
+   ]
+  },
+  "Okay, I see you.": {
+   "id": "okay-i-see-you",
+   "say": [
+    [
+     "Okay, I see you.",
+     1.12
+    ]
+   ]
+  },
+  "Decent. Let's keep moving.": {
+   "id": "decent-let-s-keep-moving",
+   "say": [
+    [
+     "Decent.",
+     0.95
+    ],
+    [
+     "Let's keep moving.",
+     1.12
+    ]
+   ]
+  },
+  "It is a move. That is the nicest thing I can say.": {
+   "id": "it-is-a-move-that-is-the-nicest-thing-i-can-say",
+   "say": [
+    [
+     "It is a move.",
+     1.12
+    ],
+    [
+     "That is the nicest thing I can say.",
+     1.12
+    ]
+   ]
+  },
+  "I am not angry. I am just disappointed.": {
+   "id": "i-am-not-angry-i-am-just-disappointed",
+   "say": [
+    [
+     "I am not angry.",
+     1.12
+    ],
+    [
+     "I am just disappointed.",
+     1.12
+    ]
+   ]
+  },
+  "Eh. I have seen better. I have seen it one move ago.": {
+   "id": "eh-i-have-seen-better-i-have-seen-it-one-move-ago",
+   "say": [
+    [
+     "Eh.",
+     0.95
+    ],
+    [
+     "I have seen better.",
+     1.12
+    ],
+    [
+     "I have seen it one move ago.",
+     1.12
+    ]
+   ]
+  },
+  "That move was made with confidence, and very little else.": {
+   "id": "that-move-was-made-with-confidence-and-very-little-else",
+   "say": [
+    [
+     "That move was made with confidence, and very little else.",
+     1.12
+    ]
+   ]
+  },
+  "We can work with this. Barely.": {
+   "id": "we-can-work-with-this-barely",
+   "say": [
+    [
+     "We can work with this.",
+     1.12
+    ],
+    [
+     "Barely.",
+     0.95
+    ]
+   ]
+  },
+  "Somewhere, a chess teacher just sighed.": {
+   "id": "somewhere-a-chess-teacher-just-sighed",
+   "say": [
+    [
+     "Somewhere, a chess teacher just sighed.",
+     1.12
+    ]
+   ]
+  },
+  "Hold on. Rewind. What was that?": {
+   "id": "hold-on-rewind-what-was-that",
+   "say": [
+    [
+     "Hold on.",
+     0.95
+    ],
+    [
+     "Rewind.",
+     0.95
+    ],
+    [
+     "What was that?",
+     1.12
+    ]
+   ]
+  },
+  "Did the mouse slip? Please say the mouse slipped.": {
+   "id": "did-the-mouse-slip-please-say-the-mouse-slipped",
+   "say": [
+    [
+     "Did the mouse slip?",
+     1.12
+    ],
+    [
+     "Please say the mouse slipped.",
+     1.12
+    ]
+   ]
+  },
+  "That move needed another ten seconds of thinking.": {
+   "id": "that-move-needed-another-ten-seconds-of-thinking",
+   "say": [
+    [
+     "That move needed another ten seconds of thinking.",
+     1.12
+    ]
+   ]
+  },
+  "I had to look away for a second.": {
+   "id": "i-had-to-look-away-for-a-second",
+   "say": [
+    [
+     "I had to look away for a second.",
+     1.12
+    ]
+   ]
+  },
+  "Bold. Wrong, but bold.": {
+   "id": "bold-wrong-but-bold",
+   "say": [
+    [
+     "Bold.",
+     0.95
+    ],
+    [
+     "Wrong, but bold.",
+     1.12
+    ]
+   ]
+  },
+  "Who told you that was a good idea?": {
+   "id": "who-told-you-that-was-a-good-idea",
+   "say": [
+    [
+     "Who told you that was a good idea?",
+     1.12
+    ]
+   ]
+  },
+  "And just like that, the mood has changed.": {
+   "id": "and-just-like-that-the-mood-has-changed",
+   "say": [
+    [
+     "And just like that, the mood has changed.",
+     1.12
+    ]
+   ]
+  },
+  "The gift was on the table! Nobody opened it!": {
+   "id": "the-gift-was-on-the-table-nobody-opened-it",
+   "say": [
+    [
+     "The gift was on the table!",
+     1.12
+    ],
+    [
+     "Nobody opened it!",
+     1.12
+    ]
+   ]
+  },
+  "Hello? The door was wide open!": {
+   "id": "hello-the-door-was-wide-open",
+   "say": [
+    [
+     "Hello?",
+     0.95
+    ],
+    [
+     "The door was wide open!",
+     1.12
+    ]
+   ]
+  },
+  "So close! And yet, so very far.": {
+   "id": "so-close-and-yet-so-very-far",
+   "say": [
+    [
+     "So close!",
+     0.95
+    ],
+    [
+     "And yet, so very far.",
+     1.12
+    ]
+   ]
+  },
+  "Everybody saw it except the person playing.": {
+   "id": "everybody-saw-it-except-the-person-playing",
+   "say": [
+    [
+     "Everybody saw it except the person playing.",
+     1.12
+    ]
+   ]
+  },
+  "Opportunity knocked, and we pretended not to be home.": {
+   "id": "opportunity-knocked-and-we-pretended-not-to-be-home",
+   "say": [
+    [
+     "Opportunity knocked, and we pretended not to be home.",
+     1.12
+    ]
+   ]
+  },
+  "I am pointing at the board! I am pointing at it!": {
+   "id": "i-am-pointing-at-the-board-i-am-pointing-at-it",
+   "say": [
+    [
+     "I am pointing at the board!",
+     1.12
+    ],
+    [
+     "I am pointing at it!",
+     1.12
+    ]
+   ]
+  },
+  "Somebody turn off the cameras!": {
+   "id": "somebody-turn-off-the-cameras",
+   "say": [
+    [
+     "Somebody turn off the cameras!",
+     1.12
+    ]
+   ]
+  },
+  "Ladies and gentlemen, we have a situation!": {
+   "id": "ladies-and-gentlemen-we-have-a-situation",
+   "say": [
+    [
+     "Ladies and gentlemen, we have a situation!",
+     1.12
+    ]
+   ]
+  },
+  "That is not a move. That is a cry for help!": {
+   "id": "that-is-not-a-move-that-is-a-cry-for-help",
+   "say": [
+    [
+     "That is not a move.",
+     1.12
+    ],
+    [
+     "That is a cry for help!",
+     1.12
+    ]
+   ]
+  },
+  "I need to sit down. I need water.": {
+   "id": "i-need-to-sit-down-i-need-water",
+   "say": [
+    [
+     "I need to sit down.",
+     1.12
+    ],
+    [
+     "I need water.",
+     1.12
+    ]
+   ]
+  },
+  "Delete the game! Delete the account! Move to another country!": {
+   "id": "delete-the-game-delete-the-account-move-to-another-country",
+   "say": [
+    [
+     "Delete the game!",
+     1.12
+    ],
+    [
+     "Delete the account!",
+     1.12
+    ],
+    [
+     "Move to another country!",
+     1.12
+    ]
+   ]
+  },
+  "We were having such a nice time!": {
+   "id": "we-were-having-such-a-nice-time",
+   "say": [
+    [
+     "We were having such a nice time!",
+     1.12
+    ]
+   ]
+  },
+  "What was that? No, seriously, WHAT WAS THAT?": {
+   "id": "what-was-that-no-seriously-what-was-that",
+   "say": [
+    [
+     "What was that?",
+     1.12
+    ],
+    [
+     "No, seriously, WHAT WAS THAT?",
+     0.74
+    ]
+   ]
+  },
+  "No! Not the queen! She had a family!": {
+   "id": "no-not-the-queen-she-had-a-family",
+   "say": [
+    [
+     "No!",
+     0.95
+    ],
+    [
+     "Not the queen!",
+     1.12
+    ],
+    [
+     "She had a family!",
+     1.12
+    ]
+   ]
+  },
+  "The queen! You left the QUEEEEN!": {
+   "id": "the-queen-you-left-the-queeeen",
+   "say": [
+    [
+     "The queen!",
+     0.95
+    ],
+    [
+     "You left the QUEEEN!",
+     0.74
+    ]
+   ]
+  },
+  "The rook! It was just standing there, minding its own business!": {
+   "id": "the-rook-it-was-just-standing-there-minding-its-own-business",
+   "say": [
+    [
+     "The rook!",
+     0.95
+    ],
+    [
+     "It was just standing there, minding its own business!",
+     1.12
+    ]
+   ]
+  },
+  "A whole rook! Gone! Like a sock in the laundry!": {
+   "id": "a-whole-rook-gone-like-a-sock-in-the-laundry",
+   "say": [
+    [
+     "A whole rook!",
+     1.12
+    ],
+    [
+     "Gone!",
+     0.95
+    ],
+    [
+     "Like a sock in the laundry!",
+     1.12
+    ]
+   ]
+  },
+  "Say goodbye to the bishop. It never saw it coming.": {
+   "id": "say-goodbye-to-the-bishop-it-never-saw-it-coming",
+   "say": [
+    [
+     "Say goodbye to the bishop.",
+     1.12
+    ],
+    [
+     "It never saw it coming.",
+     1.12
+    ]
+   ]
+  },
+  "The bishop is hanging! Somebody help the bishop!": {
+   "id": "the-bishop-is-hanging-somebody-help-the-bishop",
+   "say": [
+    [
+     "The bishop is hanging!",
+     1.12
+    ],
+    [
+     "Somebody help the bishop!",
+     1.12
+    ]
+   ]
+  },
+  "The poor horse! What did the horse ever do to you?": {
+   "id": "the-poor-horse-what-did-the-horse-ever-do-to-you",
+   "say": [
+    [
+     "The poor horse!",
+     1.12
+    ],
+    [
+     "What did the horse ever do to you?",
+     1.12
+    ]
+   ]
+  },
+  "The knight has been left out in the cold!": {
+   "id": "the-knight-has-been-left-out-in-the-cold",
+   "say": [
+    [
+     "The knight has been left out in the cold!",
+     1.12
+    ]
+   ]
+  },
+  "And that is CHECKMATE! Pack it up, everybody, go home!": {
+   "id": "and-that-is-checkmate-pack-it-up-everybody-go-home",
+   "say": [
+    [
+     "And that is CHECKMATE!",
+     0.74
+    ],
+    [
+     "Pack it up, everybody, go home!",
+     1.12
+    ]
+   ]
+  },
+  "CHECKMATE! Turn off the lights, it is over!": {
+   "id": "checkmate-turn-off-the-lights-it-is-over",
+   "say": [
+    [
+     "CHECKMATE!",
+     0.74
+    ],
+    [
+     "Turn off the lights, it is over!",
+     1.12
+    ]
+   ]
+  },
+  "CHECKMATE! Somebody frame that move and hang it on the wall!": {
+   "id": "checkmate-somebody-frame-that-move-and-hang-it-on-the-wall",
+   "say": [
+    [
+     "CHECKMATE!",
+     0.74
+    ],
+    [
+     "Somebody frame that move and hang it on the wall!",
+     1.12
+    ]
+   ]
   }
  },
  "parts": {

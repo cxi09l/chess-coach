@@ -1,17 +1,5 @@
-import type { Option, Rating, Reviewed, Verdict } from "./analyse";
-
-const OPEN: Record<Rating, string[]> = {
-  book: ["Book move.", "Known theory.", "Still in the book."],
-  brilliant: ["A sacrifice! And it works! Brilliant!", "Are you kidding me? Brilliant!"],
-  great: ["What a move!", "Oh, that is nasty. Great move!"],
-  best: ["Best move.", "Spot on.", "Nothing to complain about."],
-  excellent: ["Excellent. Very solid.", "Clean."],
-  good: ["Good move.", "Not bad at all."],
-  inaccuracy: ["Hmm. A bit loose.", "Okay, but you could have played better."],
-  mistake: ["Oh no. That is a mistake.", "Why? Why would you do that?"],
-  miss: ["It was right there! Missed it.", "You could have played better!"],
-  blunder: ["Nooo! Blunder!", "Oh no. Oh no, no, no."],
-};
+import type { Option, Reviewed, Verdict } from "./analyse";
+import { LOST, MATE, OPEN } from "./lines";
 
 export const INTRO = "Ladies and gentlemen, let's begin! Let's see what you've got!";
 
@@ -22,7 +10,9 @@ export const shout = (who: string, piece: string | null): string =>
 
 export function comment(m: Reviewed): string {
   if (m.rating === "brilliant") return shout(m.color === "w" ? "WHITE HAS" : "BLACK HAS", m.sacrificed);
-  const list = OPEN[m.rating], parts = [list[m.ply % list.length]];
+  if (m.san.endsWith("#")) return MATE[m.nth % MATE.length];
+  const lost = m.hung !== null && (m.rating === "blunder" || m.rating === "mistake") ? LOST[m.hung] ?? null : null;
+  const list = lost ?? OPEN[m.rating], parts = [list[m.nth % list.length]];
   if (m.loss >= 5 && m.rating !== "book") {
     if (m.hung) parts.push(`That ${m.hung} is hanging to ${m.replyLine[0]}.`);
     else if (m.replyLine[0] && m.loss >= 10) parts.push(`It allows ${m.replyLine[0]}.`);
@@ -37,13 +27,13 @@ export const speakable = (t: string) =>
   t.replace(/O-O-O/g, "castles queenside").replace(/O-O/g, "castles kingside")
     .replace(/\b([NBRQK])([a-h1-8]?)(x?)([a-h][1-8])/g, (_, p, d, x, q) => `${PIECE[p]} ${d ? d + " " : ""}${x ? "takes " : ""}${q}`)
     .replace(/\b([a-h])x([a-h][1-8])/g, "$1 takes $2").replace(/\+/g, " check").replace(/#/g, " checkmate").replace(/Nooo/, "No")
-    .replace(/RO+K\b/, "rook").replace(/QUE+N\b/, "queen").replace(/BISHO+P\b/, "bishop").replace(/KNI+GHT\b/, "knight");
+    .replace(/RO+K\b/, "rook").replace(/QUEE+N\b/, "queen").replace(/BISHO+P\b/, "bishop").replace(/KNI+GHT\b/, "knight");
 
 export const showEval = (cp: number, mate: number | null): string =>
   mate !== null ? (mate ? `Mate in ${Math.abs(mate)}` : "Checkmate") : `${cp > 0 ? "+" : ""}${(cp / 100).toFixed(1)}`;
 
 export function tryComment(v: Verdict, who: string): string {
-  if (v.mate === 0) return "Checkmate!";
+  if (v.mate === 0) return MATE[0];
   if (v.reply === null) return "That ends the game in a draw.";
   if (v.rating === "brilliant") return `${shout(who, v.sacrificed)} The strongest reply is ${v.reply}.`;
   if (v.best === null || v.rating === "best") return `Best move here. The strongest reply is ${v.reply}.`;
