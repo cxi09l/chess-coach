@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { loadGame } from "./analyse";
 import Board from "./Board";
 import Dropdown, { type Choice } from "./Dropdown";
-import { fetchGames, type GamePage, type Listed, type Site } from "./games";
+import { fetchGames, olderThan, type GamePage, type Listed, type Site } from "./games";
 import type { Line } from "./engine";
 import { SAMPLE } from "./sample";
+import { loadPlayer, savePlayer } from "./store";
 import { loadScans, matches, saveScans, scanGame, type Filter, type Scan } from "./scan";
 
 type Side = "w" | "b";
@@ -84,12 +85,33 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
   ];
   const listed = games === null ? [] : games.map((g, i) => ({ g, i, s: scanOf(g) })).filter((x) => matches(x.s, filter));
 
+  const [savedFor, setSavedFor] = useState(() => (memory.games === null ? "" : `${memory.site} ${memory.user}`));
+  function keep(all: Listed[], next: GamePage["older"], at: number) {
+    setGames(all); setOlder(() => next); setPicked(at); setSavedFor(`${site} ${user}`);
+    memory = { site, user, games: all, older: next, picked: at };
+    void savePlayer({ site, user, games: all });
+  }
+  useEffect(() => {
+    if (memory.games !== null) return;
+    let live = true;
+    void loadPlayer().then((p) => {
+      if (!live || p === null || p.games.length === 0 || memory.games !== null) return;
+      const next = () => olderThan(p.site, p.user, new Set(p.games.map((g) => g.id)));
+      memory = { ...p, older: next, picked: 0 };
+      setSite(p.site); setUser(p.user); setGames(p.games); setOlder(() => next); setSavedFor(`${p.site} ${p.user}`);
+    });
+    return () => { live = false; };
+  }, []);
+  const same = games !== null && savedFor === `${site} ${user}`;
+
   async function find(e: FormEvent) {
-    e.preventDefault(); setImportError(""); setLoading(true); setGames(null);
+    e.preventDefault(); setImportError(""); setLoading(true);
+    const kept = same && games !== null ? games : [];
+    if (!same) setGames(null);
     try {
       const page = await fetchGames(site, user);
-      setGames(page.games); setOlder(() => page.older); setPicked(0);
-      memory = { site, user, games: page.games, older: page.older, picked: 0 };
+      const fresh = new Set(page.games.map((g) => g.id)), all = [...page.games, ...kept.filter((g) => !fresh.has(g.id))];
+      keep(all, kept.length ? () => olderThan(site, user, new Set(all.map((g) => g.id))) : page.older, 0);
     } catch (x) { setImportError(x instanceof Error ? x.message : "Import failed."); }
     finally { setLoading(false); }
   }
@@ -98,8 +120,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
     setImportError(""); setLoadingOlder(true);
     try {
       const page = await older(), known = new Set(games.map((g) => g.id)), all = [...games, ...page.games.filter((g) => !known.has(g.id))];
-      setGames(all); setOlder(() => page.older);
-      memory = { ...memory, games: all, older: page.older };
+      keep(all, page.older, picked);
     } catch (x) { setImportError(x instanceof Error ? x.message : "Import failed."); }
     finally { setLoadingOlder(false); }
   }
@@ -122,11 +143,11 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
             <form className="row" onSubmit={find}>
               <div className="pick-site"><Dropdown label="Site" choices={SITES} value={site} onChange={setSite} disabled={busy} opensUp={false} /></div>
               <input className="in" aria-label="Username" placeholder="Username" value={user} disabled={busy} onChange={(e) => setUser(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-              <button className="btn" disabled={loading || busy}>Show games</button>
+              <button className="btn" disabled={loading || busy}>{same ? "Refresh" : "Show games"}</button>
             </form>
             {games !== null && games.length > 0 && <div className="row sift"><div className="pick-filter"><Dropdown label="Filter games" choices={filters} value={filter} onChange={setFilter} disabled={busy} opensUp={false} /></div><span aria-live="polite">{scanned < games.length ? `Quick scan: ${scanned} of ${games.length}` : skipped.length > 0 ? `Scan done. ${skipped.length} could not be read.` : "Quick scan done"}</span></div>}
             <div className="games">
-              {loading && <div aria-label="Loading games">{[0, 1, 2].map((i) => <div key={i} className="game sk"><i /><i /></div>)}</div>}
+              {loading && !same && <div aria-label="Loading games">{[0, 1, 2].map((i) => <div key={i} className="game sk"><i /><i /></div>)}</div>}
               {importError && <p className="err" role="alert">{importError}</p>}
               {!loading && !importError && games === null && <p className="hint">Enter your username to see your last finished games.</p>}
               {games !== null && games.length === 0 && <p className="hint">No finished standard games found.</p>}
@@ -142,7 +163,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
                   </>}</span>
                 </button>
               ))}
-              {older !== null && !loading && <button className="btn older" disabled={loadingOlder || busy} onClick={() => { void findOlder(); }}>{loadingOlder && <i className="spin" />}Show older games</button>}
+              {older !== null && !loading && same && <button className="btn older" disabled={loadingOlder || busy} onClick={() => { void findOlder(); }}>{loadingOlder && <i className="spin" />}Show older games</button>}
             </div>
           </div>
         ) : (

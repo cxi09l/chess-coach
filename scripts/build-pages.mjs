@@ -50,7 +50,7 @@ const PAGES = [
 <h2>Ask "what if?"</h2>
 <p>Drag any piece on the review board to try your own move. The coach rates it, shows the best replies, and explains where the line leads.</p>
 <h2>Is my game private?</h2>
-<p>A game that you paste is analysed on your own device. We do not upload it.</p>` },
+<p>A game that you paste is analysed on your own device. We do not upload it. The results are saved in your browser, so the same game opens at once next time.</p>` },
   { path: "brilliant-move", name: "Brilliant moves", title: "What Is a Brilliant Move in Chess? With Examples",
     description: "A brilliant move is a good move that gives up material. See a famous example on the board, the rules we use, and how to find brilliant moves in your games.",
     body: `<h1>What is a brilliant move in chess?</h1>

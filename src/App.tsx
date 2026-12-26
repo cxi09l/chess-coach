@@ -7,6 +7,7 @@ import Play from "./Play";
 import Review, { type Result } from "./Review";
 import { SCAN_NODES } from "./scan";
 import Start from "./Start";
+import { loadResult, pruneResults, resultKey, saveResult } from "./store";
 import Trainer from "./Trainer";
 
 const saved = () => { try { return localStorage.getItem("pgn") ?? ""; } catch { return ""; } };
@@ -23,13 +24,20 @@ export default function App() {
   const engine = useRef<Promise<EnginePool> | null>(null);
   const job = useRef(0);
   const stopEngine = () => { engine.current?.then((e) => e.close(), () => null); engine.current = null; };
-  useEffect(() => stopEngine, []);
+  useEffect(() => { void pruneResults(); return stopEngine; }, []);
 
   async function search(fen: string, nodes: number, only: string[], wanted: () => boolean): Promise<Line[]> {
     const end = terminal(fen);
     if (end !== null) return [end];
+    const key = resultKey(fen, nodes, only), saved = await loadResult(key);
+    if (saved !== null) return saved;
+    if (!wanted()) return [];
     const pool = (engine.current ??= EnginePool.start(poolSize(navigator.hardwareConcurrency)));
-    try { return await (await pool).analyse(fen, nodes, only, wanted); } catch (e) { if (engine.current === pool) stopEngine(); throw e; }
+    try {
+      const lines = await (await pool).analyse(fen, nodes, only, wanted);
+      if (lines.length) void saveResult(key, lines);
+      return lines;
+    } catch (e) { if (engine.current === pool) stopEngine(); throw e; }
   }
 
   const evaluate = (fen: string, only: string[], wanted: () => boolean) => search(fen, speed, only, wanted);

@@ -28,6 +28,13 @@ export async function fetchGames(site: Site, name: string): Promise<GamePage> {
   return chesscom(user, archives.flatMap((a) => text(a) ?? []).filter((a) => a.startsWith("https://api.chess.com/")).reverse(), []);
 }
 
+/** The next page with a game that is not known yet. */
+export async function olderThan(site: Site, user: string, known: Set<string>): Promise<GamePage> {
+  let page = await fetchGames(site, user);
+  while (page.older !== null && page.games.every((g) => known.has(g.id))) page = await page.older();
+  return page;
+}
+
 function chesscomGame(user: string, g: unknown): Listed | null {
   if (!isJson(g) || g["rules"] !== "chess") return null;
   const white = child(g, "white"), black = child(g, "black"), id = text(g["url"]), pgn = text(g["pgn"]), end = number(g["end_time"]);
