@@ -5,6 +5,7 @@ import Board from "./Board";
 import Dropdown, { type Choice } from "./Dropdown";
 import { fetchGames, olderThan, type GamePage, type Listed, type Site } from "./games";
 import type { Line } from "./engine";
+import ThemeButton from "./ThemeButton";
 import { SAMPLE } from "./sample";
 import { lastUser, loadPlayer, rememberUser, savePlayer } from "./store";
 import { loadScans, matches, saveScans, scanGame, type Filter, type Scan } from "./scan";
@@ -134,7 +135,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
         <Board fen={fen} from={mark.from} to={mark.to} flip={side === "b"} />
         <p>{game === null ? "Your game will show here" : game.title}</p>
       </section>
-      <section className="panel"><div className="col">
+      <section className="panel"><ThemeButton /><div className="col">
         <div><h1>Find out where the game turned</h1><p className="lead">Free chess game analysis. Every move rated, what you should have played, and a coach who tells you off.</p></div>
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={tab === "mine"} disabled={busy} onClick={() => setTab("mine")}>My games</button>

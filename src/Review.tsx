@@ -11,6 +11,7 @@ import { allBrilliant, brilliantMoves, explain, outcome, rate, sacrifices } from
 import { fromReview, type Puzzle } from "./puzzles";
 import { hush, moveSound, quiet, speak } from "./sound";
 import { arrowsFor, loosePieces, type Arrow } from "./threats";
+import ThemeButton from "./ThemeButton";
 import { useMoves } from "./useMoves";
 import { branch, previousFen, tryMove, variationFen, walk, type Variation } from "./variation";
 
@@ -369,7 +370,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
           <button className="btn s" aria-label="Next move" onClick={() => by(1)}>›</button>
         </div>
         <Graph chances={chances} moves={moves} ply={ply} onGo={(n) => jump(n, false)} />
-        <div className="row"><strong className="eval">{here === null ? "" : showEval(here.cp, here.mate)}</strong><button className="btn ask" aria-expanded={panel === "brilliant"} onClick={() => { stopEnding(); setPanel(panel === "brilliant" ? null : "brilliant"); }}>Brilliant move?{spotBrilliant !== null && <Badge rating="brilliant" />}</button><button className="btn" aria-expanded={panel === "checkmate"} onClick={() => { stopEnding(); setPanel(panel === "checkmate" ? null : "checkmate"); }}>Checkmate</button><button className="btn" onClick={() => { setVoice(!voice); hush(); }}>{voice ? "Voice on" : "Voice off"}</button><button className="btn" onClick={onNew}>New game</button></div>
+        <div className="row"><strong className="eval">{here === null ? "" : showEval(here.cp, here.mate)}</strong><button className="btn ask" aria-expanded={panel === "brilliant"} onClick={() => { stopEnding(); setPanel(panel === "brilliant" ? null : "brilliant"); }}>Brilliant move?{spotBrilliant !== null && <Badge rating="brilliant" />}</button><button className="btn" aria-expanded={panel === "checkmate"} onClick={() => { stopEnding(); setPanel(panel === "checkmate" ? null : "checkmate"); }}>Checkmate</button><button className="btn" onClick={() => { setVoice(!voice); hush(); }}>{voice ? "Voice on" : "Voice off"}</button><ThemeButton /><button className="btn" onClick={onNew}>New game</button></div>
       </div>
     </main>
   );

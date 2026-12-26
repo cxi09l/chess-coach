@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Dropdown, { type Choice } from "../Dropdown";
+import ThemeButton from "../ThemeButton";
 import { getManaged, manage, STATUS_NAME, type ManagedIdea, type Status } from "./api";
 
 const STATUSES: Choice<Status>[] = [
@@ -28,7 +29,7 @@ export default function ManageIdeas() {
   }
   return (
     <div className="ideas">
-      <header><a className="brand" href="/">Chess Coach</a><a href="/ideas">Ideas</a><a href="/admin" aria-current="page">Manage</a></header>
+      <header><a className="brand" href="/">Chess Coach</a><a href="/ideas">Ideas</a><a href="/admin" aria-current="page">Manage</a><ThemeButton /></header>
       <main className="manage">
         <h1>Manage ideas</h1>
         {error && <p className="err" role="alert">{error}</p>}

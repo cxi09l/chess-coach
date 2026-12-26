@@ -2,6 +2,7 @@ import { Chess, type Square } from "chess.js";
 import { useMemo, useState } from "react";
 import Board from "./Board";
 import { grade, load, save, type Puzzle } from "./puzzles";
+import ThemeButton from "./ThemeButton";
 import { moveSound } from "./sound";
 
 export default function Trainer({ queue, onExit }: { queue: Puzzle[]; onExit: () => void }) {
@@ -43,7 +44,7 @@ export default function Trainer({ queue, onExit }: { queue: Puzzle[]; onExit: ()
 
   return (
     <main className="intro">
-      <div className="bar"><span>Position {n + 1} of {list.length}</span><span>{p.game}</span></div>
+      <div className="bar"><span>Position {n + 1} of {list.length}</span><span>{p.game}</span><ThemeButton /></div>
       <h1 className="small">{p.side === "w" ? "White" : "Black"} to play. Find a better move than {p.played}.</h1>
       <Board fen={done?.fen ?? p.fen} from={done?.from} to={done?.to} flip={p.side === "b"} onSquare={tap} onGrab={(sq) => setPick(!done && legal.some((m) => m.from === sq) ? sq : "")} onDrop={drop} picked={pick} dots={done ? [] : legal.filter((m) => m.from === pick).map((m) => m.to as Square)} rings={hint && answer ? [answer.from] : []} />
       <p className="note" aria-live="polite">{note || "Drag a piece, or tap it and then tap where it goes."}</p>

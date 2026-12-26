@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getIdeas, sendIdea, sendVote, STATUS_NAME, type Idea } from "./api";
+import ThemeButton from "../ThemeButton";
 import BotCheck from "./BotCheck";
 
 type Role = "player" | "developer";
@@ -53,7 +54,7 @@ export default function IdeasPage() {
 
   return (
     <div className="ideas">
-      <header><a className="brand" href="/">Chess Coach</a><a href="/">Review</a><a href="/#play">Play</a><a href="/ideas" aria-current="page">Ideas</a></header>
+      <header><a className="brand" href="/">Chess Coach</a><a href="/">Review</a><a href="/#play">Play</a><a href="/ideas" aria-current="page">Ideas</a><ThemeButton /></header>
       <div className="cols">
         <main>
           <div className="heading"><div><h1>Help decide what we build next</h1><p className="mut">Vote for the ideas you want, or post your own.</p></div>

@@ -8,6 +8,7 @@ import { INTRO, tryComment } from "./coach";
 import type { Line } from "./engine";
 import { rate } from "./idea";
 import { hush, moveSound, speak } from "./sound";
+import ThemeButton from "./ThemeButton";
 import type { Arrow } from "./threats";
 import { useMoves } from "./useMoves";
 
@@ -125,7 +126,7 @@ export default function Play({ search, onReview, onExit }: Props) {
   if (!started) return (
     <main className="st">
       <section className="stage"><Board fen={START} flip={choice === "b"} /><p>{level.name}</p></section>
-      <section className="panel"><div className="col">
+      <section className="panel"><ThemeButton /><div className="col">
         <div><button className="link" onClick={onExit}>Back</button><h1>Play Stockfish</h1><p className="lead">Play a full game. The coach reviews it when you finish.</p></div>
         <div><h2>Your colour</h2><div className="sides">{CHOICES.map((c) => <button key={c.value} aria-pressed={choice === c.value} onClick={() => setChoice(c.value)}><span>{c.pieces.map((p) => <img key={p} alt="" src={pieceUrl(p)} />)}</span>{c.name}</button>)}</div></div>
         <div><label htmlFor="strength">Strength: {level.name}</label><input id="strength" type="range" min={0} max={LEVELS.length - 1} value={levelAt} aria-valuetext={level.name} onChange={(e) => setLevelAt(+e.target.value)} />
@@ -145,7 +146,7 @@ export default function Play({ search, onReview, onExit }: Props) {
         <div className="holder"><Board fen={fen} from={last?.from ?? ""} to={last?.to ?? ""} flip={side === "b"} arrows={arrows} {...(verdict !== null && last === mineStep && { rating: verdict.rating })} picked={moves.picked} dots={moves.dots} onSquare={moves.onSquare} onGrab={moves.onGrab} onDrop={moves.onDrop} />{moves.promotion}</div>
         <div className="name">You<span>{over ? "" : myTurn ? (game.inCheck() ? "Your move. You are in check." : "Your move") : ""}</span></div>
       </section>
-      <section className="panel"><div className="col game">
+      <section className="panel"><ThemeButton /><div className="col game">
         {end !== null ? <div><h1>{end.title}</h1><p className="lead">{end.detail}</p></div> : (
           <div className="coach" aria-live="polite">
             {!coach ? <p>The coach is quiet. You get the full review after the game.</p> : mineStep === null ? <p>{INTRO}</p> :
