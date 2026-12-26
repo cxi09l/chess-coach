@@ -14,11 +14,12 @@ export function add(fresh: Puzzle[]) {
   const all = load(), known = new Set(all.map((p) => p.fen));
   save([...all, ...fresh.filter((p) => !known.has(p.fen))]);
 }
-/** Solved cleanly: comes back after 1, 3, then 7 days, then retires. Otherwise it is due again today. */
+/** Solved cleanly: comes back after 1, 3, then 7 days, then retires. A miss makes it due again today. Early clean solves do not count. */
 export function grade(list: Puzzle[], fen: string, clean: boolean, now = Date.now()): Puzzle[] {
   return list.flatMap((p) => {
     if (p.fen !== fen) return [p];
     if (!clean) return [{ ...p, streak: 0, due: now }];
+    if (p.due > now) return [p];
     return p.streak >= GAPS.length ? [] : [{ ...p, streak: p.streak + 1, due: now + GAPS[p.streak] * DAY }];
   });
 }

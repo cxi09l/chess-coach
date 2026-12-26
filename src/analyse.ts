@@ -42,6 +42,21 @@ const firstMove = (fen: string, pv: string[]): Move | null => {
   try { return new Chess(fen).move({ from: pv[0].slice(0, 2), to: pv[0].slice(2, 4), promotion: pv[0][4] }); } catch { return null; }
 };
 
+/** Material the mover keeps once the captures that follow the move stop. */
+export function settle(m: Move, pv: string[]): number {
+  const g = new Chess(m.after);
+  let net = m.captured ? VALUE[m.captured] : 0;
+  let sign = -1;
+  for (const uci of pv) {
+    const next = firstMove(g.fen(), [uci]);
+    if (!next?.captured) break;
+    net += sign * VALUE[next.captured];
+    sign = -sign;
+    g.load(next.after);
+  }
+  return net;
+}
+
 export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[] {
   const win = pos.map((p) => winChance(p.lines[0].cp));
   const losses: number[] = [];
@@ -56,15 +71,14 @@ export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[
     const prev = moves[i - 1];
     const recapture = !!prev?.captured && prev.to === m.to;
     const reply = firstMove(m.after, next.pv);
-    const gained = m.captured ? VALUE[m.captured] : 0;
-    const given = reply?.captured ? VALUE[reply.captured] : 0;
+    const net = settle(m, next.pv);
     const mine = (w: number) => (s === 1 ? w : 100 - w);
     const gap = second ? (win[i] - winChance(second.cp)) * s : 0;
 
     let rating: Rating;
     // A known move counts as book, unless the engine says it really is a mistake.
     if (i < bookPlies && loss < 10) rating = "book";
-    else if (loss < 2 && given - gained >= 2 && mine(win[i]) < 95 && mine(win[i + 1]) > 45) rating = "brilliant";
+    else if (loss < 2 && net <= -2 && mine(win[i]) < 95 && mine(win[i + 1]) > 45) rating = "brilliant";
     else if (isBest && gap >= 9 && !recapture) rating = "great";
     else if (isBest) rating = "best";
     else if (loss >= 10 && (losses[i - 1] ?? 0) >= 10 && (win[i - 1] - win[i + 1]) * s < 10) rating = "miss";
@@ -81,7 +95,7 @@ export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[
         cp: l.cp, mate: l.mate, played: l.pv[0] === m.lan, steps: playLine(m.before, l.pv),
         san: firstMove(m.before, l.pv)?.san ?? "", loss: Math.max(0, (win[i] - winChance(l.cp)) * s),
       })),
-      hung: loss >= 10 && reply?.captured && given - gained >= 1 ? NAME[reply.captured] : null,
+      hung: loss >= 10 && reply?.captured && net <= -1 ? NAME[reply.captured] : null,
       missedCapture: loss >= 10 && bestMove?.captured && !isBest ? NAME[bestMove.captured] : null,
     };
   });

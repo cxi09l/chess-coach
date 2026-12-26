@@ -11,9 +11,15 @@ it("rings an attacked, undefended piece", () => {
 it("spaces clean solves and retires them", () => {
   const p: Puzzle = { fen: "x", side: "w", answers: ["e4"], line: [], played: "a3", game: "", streak: 0, due: 0 };
   let l = [p];
-  for (const days of [1, 3, 7]) { l = grade(l, "x", true, 0); expect(l[0].due).toBe(days * 86_400_000); }
-  expect(grade(l, "x", true, 0)).toEqual([]);
+  let now = 0;
+  for (const days of [1, 3, 7]) { l = grade(l, "x", true, now); expect(l[0].due).toBe(now + days * 86_400_000); now = l[0].due; }
+  expect(grade(l, "x", true, now)).toEqual([]);
   expect(grade(l, "x", false, 5)[0]).toMatchObject({ streak: 0, due: 5 });
+});
+it("ignores a clean solve before the puzzle is due", () => {
+  const p: Puzzle = { fen: "x", side: "w", answers: ["e4"], line: [], played: "a3", game: "", streak: 1, due: 100 };
+  expect(grade([p], "x", true, 50)).toEqual([p]);
+  expect(grade([p], "x", false, 50)[0]).toMatchObject({ streak: 0, due: 50 });
 });
 it("rejects bad usernames before any request", async () => {
   const f = vi.fn(); vi.stubGlobal("fetch", f);
