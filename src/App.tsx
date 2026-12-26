@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { loadGame, review, terminal, type Position } from "./analyse";
+import { loadGame, review, terminal } from "./analyse";
 import { findOpening, loadBook } from "./book";
-import { Engine, type Line } from "./engine";
+import { EnginePool, poolSize, type Line } from "./engine";
 import Import from "./Import";
 import { add, due, load, type Puzzle } from "./puzzles";
 import Review, { type Result } from "./Review";
@@ -9,11 +9,6 @@ import { SAMPLE } from "./sample";
 import Trainer from "./Trainer";
 
 const saved = () => { try { return localStorage.getItem("pgn") ?? ""; } catch { return ""; } };
-
-async function boot(): Promise<Engine> {
-  const e = new Engine();
-  try { await e.init(); return e; } catch (x) { e.close(); throw x; }
-}
 
 export default function App() {
   const [pgn, setPgn] = useState(saved);
@@ -23,15 +18,16 @@ export default function App() {
   const [res, setRes] = useState<Result | null>(null);
   const [side, setSide] = useState<"w" | "b">("w");
   const [queue, setQueue] = useState<Puzzle[] | null>(null);
-  const engine = useRef<Promise<Engine> | null>(null);
+  const engine = useRef<Promise<EnginePool> | null>(null);
   const job = useRef(0);
   const stopEngine = () => { engine.current?.then((e) => e.close(), () => null); engine.current = null; };
   useEffect(() => stopEngine, []);
 
-  async function evaluate(fen: string, wanted: () => boolean = () => true): Promise<Line[]> {
+  async function evaluate(fen: string, wanted: () => boolean): Promise<Line[]> {
     const end = terminal(fen);
     if (end !== null) return [end];
-    try { engine.current ??= boot(); return await (await engine.current).analyse(fen, speed, wanted); } catch (e) { stopEngine(); throw e; }
+    const pool = (engine.current ??= EnginePool.start(poolSize(navigator.hardwareConcurrency)));
+    try { return await (await pool).analyse(fen, speed, wanted); } catch (e) { if (engine.current === pool) stopEngine(); throw e; }
   }
 
   async function run(text: string = pgn, as: "w" | "b" = "w") {
@@ -42,12 +38,14 @@ export default function App() {
       try { localStorage.setItem("pgn", text); } catch { /* private mode */ }
       setRes(null); setProgress([0, g.fens.length]);
       const opening = findOpening(g.fens, await loadBook());
-      const positions: Position[] = [];
-      for (const fen of g.fens) {
-        positions.push({ fen, lines: await evaluate(fen) });
-        if (id !== job.current) return;
-        setProgress([positions.length, g.fens.length]);
-      }
+      const current = () => id === job.current;
+      let finished = 0;
+      const positions = await Promise.all(g.fens.map(async (fen) => {
+        const lines = await evaluate(fen, current);
+        if (current()) setProgress([++finished, g.fens.length]);
+        return { fen, lines };
+      }));
+      if (!current()) return;
       setSide(as);
       setRes({ moves: review(g.moves, positions, opening.plies), positions, white: g.headers.White || "White", black: g.headers.Black || "Black", opening });
     } catch (e) {

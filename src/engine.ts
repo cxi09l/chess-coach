@@ -6,7 +6,6 @@ export class Engine {
   private listeners = new Set<(line: string) => void>();
   private failed: Error | null = null;
   private rejecters = new Set<(e: Error) => void>();
-  private queue: Promise<null> = Promise.resolve(null);
 
   constructor() {
     this.w.onmessage = (e) => this.listeners.forEach((f) => f(String(e.data)));
@@ -38,15 +37,8 @@ export class Engine {
   /**
    * Best three lines, scored from White's point of view.
    * A fixed node count on a cleared hash gives the same answer every time, on any device.
-   * Searches run one at a time. One that is no longer wanted when its turn comes returns no lines.
    */
-  analyse(fen: string, nodes: number, wanted: () => boolean = () => true): Promise<Line[]> {
-    const job = this.queue.then(() => (wanted() ? this.search(fen, nodes) : []));
-    this.queue = job.then(() => null, () => null);
-    return job;
-  }
-
-  private async search(fen: string, nodes: number): Promise<Line[]> {
+  async analyse(fen: string, nodes: number): Promise<Line[]> {
     const sign = fen.split(" ")[1] === "w" ? 1 : -1;
     await this.run(["ucinewgame", "isready"], "readyok");
     const out: Line[] = [];
@@ -61,4 +53,38 @@ export class Engine {
   }
 
   close() { this.w.terminate(); }
+}
+
+/** Half the cores, so the computer stays usable. */
+export const poolSize = (cores: number): number => Math.max(1, Math.min(4, Math.floor(cores / 2)));
+
+export class EnginePool {
+  private idle: Engine[];
+  private waiting: ((e: Engine) => void)[] = [];
+
+  private constructor(private engines: Engine[]) { this.idle = [...engines]; }
+
+  static async start(size: number): Promise<EnginePool> {
+    const engines = Array.from({ length: size }, () => new Engine());
+    try { await Promise.all(engines.map((e) => e.init())); } catch (x) { engines.forEach((e) => e.close()); throw x; }
+    return new EnginePool(engines);
+  }
+
+  private take(): Promise<Engine> {
+    const e = this.idle.pop() ?? null;
+    return e !== null ? Promise.resolve(e) : new Promise((resolve) => { this.waiting.push(resolve); });
+  }
+
+  private give(e: Engine) {
+    const next = this.waiting.shift() ?? null;
+    if (next !== null) next(e); else this.idle.push(e);
+  }
+
+  /** A search that is no longer wanted when its turn comes returns no lines. */
+  async analyse(fen: string, nodes: number, wanted: () => boolean): Promise<Line[]> {
+    const e = await this.take();
+    try { return wanted() ? await e.analyse(fen, nodes) : []; } finally { this.give(e); }
+  }
+
+  close() { this.engines.forEach((e) => e.close()); }
 }
