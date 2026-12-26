@@ -128,6 +128,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
     const o = allBrilliant(m.before, evals[m.before] ?? [], found[m.before] ?? []).find((x) => x.san !== m.san) ?? null;
     return o === null ? [] : [{ move: m, san: o.san }];
   }), [moves, side, evals, found]);
+  const missedAt = new Map(missedBrilliant.map((b) => [b.move.ply, b.san]));
   const cp = here?.cp ?? parent?.cp ?? 0;
 
   const arrows = useMemo((): Arrow[] => {
@@ -312,7 +313,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
             <div className="talk" ref={list}>
               {moves.map((m) => (
                 <div key={m.ply} className={`said${m.ply === ply ? " on" : ""}`}>
-                  <button onClick={() => jump(m.ply)}><strong>{m.label}</strong><Badge rating={m.rating} /><span>{comment(m)}</span></button>
+                  <button onClick={() => jump(m.ply)}><strong>{m.label}</strong><Badge rating={m.rating} /><span>{comment(m)}{missedAt.has(m.ply) && <em className="missed"><Badge rating="brilliant" /> Missed: {missedAt.get(m.ply)}</em>}</span></button>
                   {m.ply === ply && line === null && better}
                 </div>
               ))}

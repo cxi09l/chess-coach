@@ -15,7 +15,7 @@ export interface Preview { fens: string[]; last: { from: string; to: string }; t
 interface Props {
   savedPgn: string; level: number; onLevel: (n: number) => void;
   progress: [number, number] | null; error: string; dueCount: number;
-  scan: (fen: string, wanted: () => boolean) => Promise<Line[]>;
+  scan: (fen: string, only: string[], wanted: () => boolean) => Promise<Line[]>;
   onRun: (pgn: string, side: Side) => void; onStop: () => void; onLearn: () => void; onPlay: () => void;
 }
 interface Memory { site: Site; user: string; games: Listed[] | null; older: GamePage["older"]; picked: number }
@@ -70,7 +70,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
     if (waiting === null) return;
     let live = true;
     const wanted = () => live;
-    scanGame(waiting.pgn, waiting.side, (f) => scan(f, wanted), wanted).then(
+    scanGame(waiting.pgn, waiting.side, (f, only) => scan(f, only, wanted), wanted).then(
       (found) => { if (found !== null) setScans((old) => { const all = { ...old, [waiting.id]: found }; saveScans(all); return all; }); },
       () => { if (live) setSkipped((old) => [...old, waiting.id]); },
     );

@@ -72,7 +72,7 @@ export default function App() {
   }
   if (res === null) {
     const waiting = due(load());
-    return <Start savedPgn={pgn} level={speed} onLevel={setSpeed} progress={progress} error={error} dueCount={waiting.length} scan={(fen, wanted) => search(fen, SCAN_NODES, [], wanted)}
+    return <Start savedPgn={pgn} level={speed} onLevel={setSpeed} progress={progress} error={error} dueCount={waiting.length} scan={(fen, only, wanted) => search(fen, SCAN_NODES, only, wanted)}
       onRun={(text, as) => { setPgn(text); void run(text, as); }} onStop={() => { job.current++; setProgress(null); }} onLearn={() => setQueue(waiting)} onPlay={() => setPlaying(true)} />;
   }
 
