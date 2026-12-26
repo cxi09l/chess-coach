@@ -191,9 +191,9 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
         )}
         {!busy && <div className="next">
           {dueCount > 0 && <button onClick={onLearn}><b>Learn now</b><span>{dueCount} of your mistakes {dueCount === 1 ? "is" : "are"} ready to practise</span></button>}
-          <button onClick={onPlay}><b>Play Stockfish</b><span>Start a new game against the engine</span></button>
+          <button onClick={onPlay}><b>Play Stockfish</b><span>Start a new game, or practise a gambit</span></button>
         </div>}
-        <nav className="links" aria-label="More"><a href="/ideas">Ideas</a><a href="/analyse-chess-com-games">Chess.com games</a><a href="/pgn-analyser">PGN analyser</a><a href="/brilliant-move">Brilliant moves</a><a href="/englund-gambit">Englund Gambit</a></nav>
+        <nav className="links" aria-label="More"><a href="/ideas">Ideas</a><a href="/analyse-chess-com-games">Chess.com games</a><a href="/pgn-analyser">PGN analyser</a><a href="/brilliant-move">Brilliant moves</a><a href="/gambits">Gambits</a></nav>
       </div></section>
     </main>
   );

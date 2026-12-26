@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { loadGame, review, terminal } from "./analyse";
 import { findOpening, loadBook } from "./book";
+import { playLink, type Gambit } from "./gambits";
 import { EnginePool, poolSize, type Line } from "./engine";
 import { add, due, load, type Puzzle } from "./puzzles";
 import Play from "./Play";
@@ -20,7 +21,12 @@ export default function App() {
   const [error, setError] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [side, setSide] = useState<"w" | "b">("w");
-  const [playing, setPlaying] = useState(() => location.hash === "#play");
+  const [playing, setPlaying] = useState<{ gambit: Gambit | null } | null>(() => playLink(location.hash));
+  useEffect(() => {
+    const read = () => { const link = playLink(location.hash); if (link !== null) setPlaying(link); };
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const [queue, setQueue] = useState<Puzzle[] | null>(null);
   const engine = useRef<Promise<EnginePool> | null>(null);
   const job = useRef(0);
@@ -72,14 +78,14 @@ export default function App() {
   }
 
   if (queue) return <Trainer queue={queue} onExit={() => setQueue(null)} />;
-  if (playing) {
-    const leave = () => { setPlaying(false); history.replaceState(null, "", location.pathname); };
-    return <Play search={(fen, nodes, wanted) => search(fen, nodes, [], wanted)} onExit={leave} onReview={(text, as) => { leave(); setPgn(text); void run(text, as); }} />;
+  if (playing !== null) {
+    const leave = () => { setPlaying(null); history.replaceState(null, "", location.pathname); };
+    return <Play key={playing.gambit?.id ?? ""} first={playing.gambit} search={(fen, nodes, wanted) => search(fen, nodes, [], wanted)} onExit={leave} onReview={(text, as) => { leave(); setPgn(text); void run(text, as); }} />;
   }
   if (res === null) {
     const waiting = due(load());
     return <Start savedPgn={pgn} level={speed} onLevel={setSpeed} progress={progress} error={error} dueCount={waiting.length} scan={(fen, only, wanted) => search(fen, SCAN_NODES, only, wanted)}
-      onRun={(text, as) => { setPgn(text); void run(text, as); }} onStop={() => { job.current++; setProgress(null); }} onLearn={() => setQueue(waiting)} onPlay={() => setPlaying(true)} />;
+      onRun={(text, as) => { setPgn(text); void run(text, as); }} onStop={() => { job.current++; setProgress(null); }} onLearn={() => setQueue(waiting)} onPlay={() => setPlaying({ gambit: null })} />;
   }
 
   return <Review res={res} startSide={side} evaluate={evaluate} onNew={() => setRes(null)} onTrain={(p) => { add(p); setQueue(p); }} />;

@@ -1,6 +1,6 @@
 // Writes the guide pages and the sitemap into public/. Boards are drawn from the moves, so text and picture cannot disagree.
 import { Chess } from "chess.js";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 const SITE = "https://chess-coach-bry.pages.dev";
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -15,6 +15,12 @@ function board(moves, caption) {
   return `<figure><svg viewBox="0 0 360 360" role="img" aria-label="${esc(caption)}">${cells}</svg><figcaption>${esc(caption)}</figcaption></figure>`;
 }
 const LEGAL = "e4 e5 Nf3 Nc6 Bc4 d6 Nc3 Bg4 h3 Bh5 Nxe5", TRAP = "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2";
+
+
+const GAMBITS = JSON.parse(readFileSync("src/gambits.json", "utf8"));
+const movesOf = (id) => GAMBITS.find((g) => g.id === id).moves;
+const ST = movesOf("stafford-gambit"), VI = movesOf("vienna-gambit"), KG = movesOf("kings-gambit"), SC = movesOf("scotch-gambit"), QG = movesOf("queens-gambit");
+const numbered = (moves) => moves.split(" ").map((m, i) => (i % 2 ? m : `${i / 2 + 1}. ${m}`)).join(" ");
 
 const PAGES = [
   { path: "analyse-chess-com-games", name: "Analyse Chess.com games", title: "Analyse Chess.com Games for Free | Chess Coach",
@@ -65,7 +71,85 @@ ${board(LEGAL, "White has just played 6. Nxe5 and leaves the queen on d1.")}
 <h2>How to find brilliant moves in your own games</h2>
 <ol><li><a href="/">Analyse a game</a>.</li><li>Step to any position and select <b>Brilliant move?</b></li><li>The coach tests every sacrifice in that position. It shows the one that works, or tells you that none does.</li></ol>
 <p>Most positions have no brilliant move. That is normal, and it is why they feel special.</p>` },
-  { path: "englund-gambit", name: "Englund Gambit", title: "Englund Gambit: Best Reply and the Trap to Avoid",
+  { path: "gambits", name: "All gambits", title: "Chess Gambits You Can Practise for Free",
+    description: "Learn six popular chess gambits with their traps and best replies, then play each one against Stockfish with a coach. Free, no account.",
+    body: `<h1>Chess gambits you can practise</h1>
+<p class="lead">A gambit gives up a pawn, or more, early in the game to get a fast attack. Read the idea, see the trap, then play it against Stockfish.</p>
+${GAMBITS.map((g) => `<h2><a href="/${g.id}">${g.name}</a></h2><p><b>${numbered(g.moves)}</b>. Played by ${g.side === "w" ? "White" : "Black"}. <a href="/#play=${g.id}">Play it now</a></p>`).join("\n")}
+<h2>Are gambits good?</h2>
+<p>Against perfect play, many gambits are a little worse for the side that gives up the pawn. In real games, your opponent has to find the right moves with the clock running. That is why gambits work so well in fast games.</p>` },
+  { path: "stafford-gambit", play: "stafford-gambit", name: "Stafford Gambit", title: "Stafford Gambit: The Trap and How to Beat It",
+    description: "The Stafford Gambit is 1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nc6. See the famous queen trap that ends in checkmate, and the calm moves that beat it.",
+    body: `<h1>Stafford Gambit: the trap, and how to beat it</h1>
+<p class="lead">Black gives up a pawn with <b>1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nc6</b> and sets one trap after another.</p>
+${board(ST, "The Stafford Gambit: Black offers a pawn with 3... Nc6.")}
+<h2>The idea</h2>
+<p>After <b>4. Nxc6 dxc6</b>, Black has open lines for both bishops and the queen. Black wants quick threats against the pawn on f2.</p>
+<h2>The trap</h2>
+<p>White often plays <b>5. d3 Bc5</b> and then the natural <b>6. Bg5</b>, to pin the knight. It loses. Black plays <b>6... Nxe4</b> and leaves the queen to be taken. After <b>7. Bxd8 Bxf2+ 8. Ke2 Bg4</b> it is checkmate.</p>
+${board(ST + " Nxc6 dxc6 d3 Bc5 Bg5 Nxe4 Bxd8 Bxf2+ Ke2 Bg4#", "The end of the trap: 8... Bg4 is checkmate.")}
+<h2>How to beat it</h2>
+<p>Take the knight with 4. Nxc6. After <b>4... dxc6 5. d3 Bc5</b>, play <b>6. Be2</b> and castle. Stockfish gives White almost two pawns of advantage. The gambit is not fully sound, but it is dangerous if you do not know it.</p>
+${board(ST + " Nxc6 dxc6 d3 Bc5 Be2", "The calm answer: 6. Be2.")}` },
+  { path: "vienna-gambit", play: "vienna-gambit", name: "Vienna Gambit", title: "Vienna Gambit: Main Ideas and Black's Best Reply",
+    description: "The Vienna Gambit is 1. e4 e5 2. Nc3 Nf6 3. f4. See why taking the pawn is risky, and the one reply that makes the game equal.",
+    body: `<h1>Vienna Gambit: ideas and the best reply</h1>
+<p class="lead">White plays <b>1. e4 e5 2. Nc3 Nf6 3. f4</b> and offers a pawn to open the f-file and push the black knight away.</p>
+${board(VI, "The Vienna Gambit: 3. f4.")}
+<h2>If Black takes the pawn</h2>
+<p>After <b>3... exf4 4. e5</b> the knight on f6 is attacked, and its best square is back home: <b>4... Ng8</b>. White has more space and easy moves. Stockfish gives White about half a pawn.</p>
+${board(VI + " exf4 e5 Ng8", "Black took the pawn, and the knight had to go home.")}
+<h2>The mistake to punish</h2>
+<p>If Black does not see the attack and plays <b>4... Nc6</b>, White takes the knight with <b>5. exf6</b>. White is then about three pawns ahead.</p>
+<h2>The best reply for Black</h2>
+<p>Black should answer in the centre with <b>3... d5</b>. After <b>4. fxe5 Nxe4 5. Nf3</b> the game is about equal. If you play the Vienna, study this position first, because good players will choose it.</p>
+${board(VI + " d5 fxe5 Nxe4 Nf3", "Black's best line: 3... d5. The game is about equal.")}` },
+  { path: "kings-gambit", play: "kings-gambit", name: "King's Gambit", title: "King's Gambit: Is It Good? Ideas and a Quick Trap",
+    description: "The King's Gambit is 1. e4 e5 2. f4. See the attacking idea, what Stockfish thinks of it, and the trap that costs White a rook.",
+    body: `<h1>King's Gambit: is it good?</h1>
+<p class="lead"><b>1. e4 e5 2. f4</b> is one of the oldest and wildest openings. White gives up a pawn to open the f-file and attack.</p>
+${board(KG, "The King's Gambit: 2. f4.")}
+<h2>What the engine says</h2>
+<p>After <b>2... exf4</b>, Stockfish prefers Black by about half a pawn. So the gambit is not the best move, but it is far from losing. Both kings can get into trouble, and that suits players who like to attack.</p>
+<h2>The main move</h2>
+<p>Play <b>3. Nf3</b>. It develops a piece and stops the queen check on h4.</p>
+${board(KG + " exf4 Nf3", "3. Nf3 stops the check on h4.")}
+<h2>The trap that catches White</h2>
+<p>If Black refuses the pawn with <b>2... Bc5</b>, do not take on e5. After <b>3. fxe5 Qh4+</b> White is in real trouble:</p>
+<ul><li><b>4. g3 Qxe4+</b> attacks the king and the rook on h1. Black wins the rook.</li><li><b>4. Ke2 Qxe4</b> is checkmate.</li></ul>
+${board(KG + " Bc5 fxe5 Qh4+ Ke2 Qxe4#", "4. Ke2 runs into checkmate.")}
+<p>Play <b>3. Nf3</b> here too, and the game is about equal.</p>` },
+  { path: "scotch-gambit", play: "scotch-gambit", name: "Scotch Gambit", title: "Scotch Gambit: Easy Attack for White, with a Trick",
+    description: "The Scotch Gambit is 1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4. Learn the simple plan, a bishop trick on f7, and Black's best reply.",
+    body: `<h1>Scotch Gambit: a simple attacking plan</h1>
+<p class="lead">After <b>1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4</b>, White does not take the pawn back. White develops fast and aims at f7.</p>
+${board(SC, "The Scotch Gambit: 4. Bc4.")}
+<h2>The trick on f7</h2>
+<p>Many players answer <b>4... Bc5 5. c3 dxc3</b> and take a second pawn. Then White plays <b>6. Bxf7+ Kxf7 7. Qd5+</b> and takes the bishop back with <b>8. Qxc5</b>.</p>
+${board(SC + " Bc5 c3 dxc3 Bxf7+ Kxf7 Qd5+", "7. Qd5+ attacks the king and the bishop on c5.")}
+<p>White gets the piece back, and the black king can no longer castle. Stockfish gives White a little less than one pawn of advantage.</p>
+<h2>The best replies for Black</h2>
+<ul><li><b>4... Nf6</b>, and after <b>5. e5</b> the counter <b>5... d5</b>. The game is about equal.</li><li><b>4... Bc5 5. c3 Nf6</b> is also equal. Black does not take the second pawn.</li></ul>
+${board(SC + " Nf6 e5 d5", "Black's best answer to 5. e5 is 5... d5.")}
+<h2>Who should play it?</h2>
+<p>It is a good first gambit. The plan is easy to remember, and White is not worse even when Black plays well.</p>` },
+  { path: "queens-gambit", play: "queens-gambit", name: "Queen's Gambit", title: "Queen's Gambit: The Idea and Two Traps to Know",
+    description: "The Queen's Gambit is 1. d4 d5 2. c4. See why it is not a real sacrifice, how to win the pawn back, and two traps every player should know.",
+    body: `<h1>Queen's Gambit: the idea and two traps</h1>
+<p class="lead">White plays <b>1. d4 d5 2. c4</b> and offers a pawn to pull Black away from the centre.</p>
+${board(QG, "The Queen's Gambit: 2. c4.")}
+<h2>Is it a real gambit?</h2>
+<p>Not quite. If Black takes with <b>2... dxc4</b>, White can win the pawn back, for example with <b>3. e3</b> and Bxc4. Stockfish calls the position about equal, with a small plus for White.</p>
+<h2>Trap 1: Black holds on to the pawn</h2>
+<p>After <b>3. e3 b5 4. a4 c6 5. axb5 cxb5</b>, White plays <b>6. Qf3</b>. The queen attacks the rook on a8, and Black must lose a piece to save it.</p>
+${board(QG + " dxc4 e3 b5 a4 c6 axb5 cxb5 Qf3", "6. Qf3 attacks the rook on a8.")}
+<h2>Trap 2: White is too greedy</h2>
+<p>After <b>2... e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5</b>, the pawn on d5 looks free, because the knight on f6 is pinned. It is not free. After <b>6. Nxd5 Nxd5 7. Bxd8 Bb4+</b> White must give the queen back, and Black is a piece ahead.</p>
+${board(QG + " e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+", "7... Bb4+ wins the queen back, and Black stays a piece ahead.")}
+<p>This one is known as the Elephant Trap.</p>
+<h2>The usual replies</h2>
+<p>Most players protect the pawn on d5 with <b>2... e6</b> or <b>2... c6</b>. Both are solid.</p>` },
+  { path: "englund-gambit", play: "englund-gambit", name: "Englund Gambit", title: "Englund Gambit: Best Reply and the Trap to Avoid",
     description: "The Englund Gambit is 1. d4 e5. See why White should take the pawn, the queen trap that ends in checkmate, and the move that beats it.",
     body: `<h1>Englund Gambit: the best reply, and the trap to avoid</h1>
 <p class="lead">The Englund Gambit starts with <b>1. d4 e5</b>. Black gives up a pawn on the first move and hopes that you fall into a trap.</p>
@@ -84,7 +168,7 @@ ${board(TRAP + " Nc3", "The right answer: 6. Nc3.")}
 <p><a href="/">Paste your game</a> to see the first move that went wrong, and what you should have played.</p>` },
 ];
 
-const CSS = `:root[data-theme=light]{color-scheme:light!important}:root[data-theme=dark]{color-scheme:dark!important}.theme{width:40px;height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}:root{color-scheme:light dark;--bg:light-dark(#fff,#161617);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e3e3e8,#38383b);--fill:light-dark(#f2f2f7,#2a2a2d);--acc:light-dark(#0066cc,#4da3ff);--on:light-dark(#fff,#06203a)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}header{display:flex;align-items:center;gap:22px;padding:0 28px;border-bottom:1px solid var(--line);font-size:15px}header a{color:var(--ink);text-decoration:none;line-height:55px}header a:first-child{margin-right:auto;font-size:17px;font-weight:600}main{max-width:680px;margin:0 auto;padding:36px 20px 24px}h1{font-size:36px;line-height:1.12;letter-spacing:-.02em;margin:0 0 14px}h2{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:36px 0 8px}p{margin:0 0 14px}.lead{font-size:20px;line-height:1.45;color:var(--mut)}.lead b{color:var(--ink)}a{color:var(--acc)}li{margin-bottom:6px}figure{margin:20px 0}figure svg{display:block;width:min(100%,400px);border-radius:4px}figcaption,.small{font-size:14px;color:var(--mut);margin-top:8px}pre{background:var(--fill);padding:14px 16px;border-radius:8px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow:auto}table{border-collapse:collapse;width:100%;margin:0 0 14px}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}.cta{display:inline-block;margin:18px 0 0;padding:12px 20px;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600;text-decoration:none}footer{max-width:680px;margin:0 auto;padding:24px 20px 48px;border-top:1px solid var(--line);font-size:15px;display:flex;flex-wrap:wrap;gap:6px 18px}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}@media(max-width:560px){header{padding:0 16px;gap:16px}h1{font-size:30px}}`;
+const CSS = `:root[data-theme=light]{color-scheme:light!important}:root[data-theme=dark]{color-scheme:dark!important}.theme{width:40px;height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}:root{color-scheme:light dark;--bg:light-dark(#fff,#161617);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e3e3e8,#38383b);--fill:light-dark(#f2f2f7,#2a2a2d);--acc:light-dark(#0066cc,#4da3ff);--on:light-dark(#fff,#06203a)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}header{display:flex;align-items:center;gap:22px;padding:0 28px;border-bottom:1px solid var(--line);font-size:15px}header a{color:var(--ink);text-decoration:none;line-height:55px}header a:first-child{margin-right:auto;font-size:17px;font-weight:600}main{max-width:680px;margin:0 auto;padding:36px 20px 24px}h1{font-size:36px;line-height:1.12;letter-spacing:-.02em;margin:0 0 14px}h2{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:36px 0 8px}p{margin:0 0 14px}.lead{font-size:20px;line-height:1.45;color:var(--mut)}.lead b{color:var(--ink)}a{color:var(--acc)}li{margin-bottom:6px}figure{margin:20px 0}figure svg{display:block;width:min(100%,400px);border-radius:4px}figcaption,.small{font-size:14px;color:var(--mut);margin-top:8px}pre{background:var(--fill);padding:14px 16px;border-radius:8px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow:auto}table{border-collapse:collapse;width:100%;margin:0 0 14px}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}.cta.quiet{background:var(--fill)!important;color:var(--ink)!important}.cta{display:inline-block;margin:18px 0 0;padding:12px 20px;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600;text-decoration:none}footer{max-width:680px;margin:0 auto;padding:24px 20px 48px;border-top:1px solid var(--line);font-size:15px;display:flex;flex-wrap:wrap;gap:6px 18px}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}@media(max-width:560px){header{padding:0 16px;gap:16px}h1{font-size:30px}}`;
 
 for (const p of PAGES) {
   const url = `${SITE}/${p.path}`, data = { "@context": "https://schema.org", "@type": "Article", headline: p.title, description: p.description, mainEntityOfPage: url, author: { "@type": "Organization", name: "Chess Coach", url: `${SITE}/` } };
@@ -106,7 +190,7 @@ for (const p of PAGES) {
 <header><a href="/">Chess Coach</a><a href="/">Review</a><a href="/#play">Play</a><a href="/ideas">Ideas</a><button type="button" class="theme" data-theme-switch aria-label="Switch between light and dark"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button></header>
 <main>
 ${p.body}
-<a class="cta" href="/">Analyse a game</a>
+${p.play ? `<a class="cta" href="/#play=${p.play}">Play this gambit now</a> <a class="cta quiet" href="/">Analyse a game</a>` : `<a class="cta" href="/">Analyse a game</a>`}
 </main>
 <footer>${PAGES.filter((x) => x !== p).map((x) => `<a href="/${x.path}">${esc(x.name)}</a>`).join("")}</footer>
 </body>

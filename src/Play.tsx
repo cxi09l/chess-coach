@@ -5,7 +5,9 @@ import { BADGE } from "./badges";
 import Board, { pieceUrl } from "./Board";
 import { LEVELS, pickMove } from "./bot";
 import { INTRO, tryComment } from "./coach";
+import Dropdown, { type Choice as Row } from "./Dropdown";
 import type { Line } from "./engine";
+import { GAMBITS, type Gambit } from "./gambits";
 import { rate } from "./idea";
 import { hush, moveSound, speak } from "./sound";
 import ThemeButton from "./ThemeButton";
@@ -16,7 +18,7 @@ type Side = "w" | "b";
 type Choice = Side | "random";
 interface Props {
   search: (fen: string, nodes: number, wanted: () => boolean) => Promise<Line[]>;
-  onReview: (pgn: string, side: Side) => void; onExit: () => void;
+  first: Gambit | null; onReview: (pgn: string, side: Side) => void; onExit: () => void;
 }
 
 const START = new Chess().fen(), COACH_NODES = 150_000, BOT_PAUSE = 500;
@@ -48,9 +50,16 @@ function verdictText(g: Chess, side: Side, resigned: boolean): { title: string; 
   return { title: "Draw", detail: why };
 }
 
-export default function Play({ search, onReview, onExit }: Props) {
+const OPENINGS: Row<string>[] = [
+  { value: "", name: "Normal start", detail: "All pieces on their first squares" },
+  ...GAMBITS.map((g) => ({ value: g.id, name: g.name, detail: `${g.text}. Played by ${g.side === "w" ? "White" : "Black"}` })),
+];
+
+export default function Play({ search, first, onReview, onExit }: Props) {
   const [started, setStarted] = useState(false);
-  const [choice, setChoice] = useState<Choice>("w");
+  const [choice, setChoice] = useState<Choice>(first?.side ?? "w");
+  const [opening, setOpening] = useState(first?.id ?? "");
+  const [base, setBase] = useState(0);
   const [levelAt, setLevelAt] = useState(1);
   const [coach, setCoach] = useState(true);
   const [side, setSide] = useState<Side>("w");
@@ -64,6 +73,7 @@ export default function Play({ search, onReview, onExit }: Props) {
   const list = useRef<HTMLDivElement>(null);
 
   const level = LEVELS[levelAt];
+  const gambit = GAMBITS.find((g) => g.id === opening) ?? null, before = gambit?.steps ?? [];
   const game = useMemo(() => replay(steps), [steps]);
   const fen = steps.at(-1)?.fen ?? START, last = steps.at(-1) ?? null;
   const over = resigned || game.isGameOver(), myTurn = game.turn() === side;
@@ -85,7 +95,7 @@ export default function Play({ search, onReview, onExit }: Props) {
   }, [started, over, myTurn, fen, attempt]);
 
   const mineAt = steps.length - (last !== null && !myTurn ? 1 : 2);
-  const mine = steps.at(mineAt) ?? null, mineStep = mineAt >= 0 ? mine : null;
+  const mine = steps.at(mineAt) ?? null, mineStep = mineAt >= base ? mine : null;
   const beforeMine = mineAt > 0 ? steps[mineAt - 1].fen : START;
   const needed = started && coach && !over ? [...(mineStep === null ? [] : [beforeMine, mineStep.fen]), ...(myTurn ? [fen] : [])] : [];
   const missing = needed.find((f) => !(f in evals)) ?? null;
@@ -118,16 +128,18 @@ export default function Play({ search, onReview, onExit }: Props) {
 
   function start() {
     setSide(choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice);
-    setSteps([]); setResigned(false); setHint(false); setAsking(false); setError(""); setStarted(true);
+    setSteps(before); setBase(before.length); setResigned(false); setHint(false); setAsking(false); setError(""); setStarted(true);
     if (coach) speak(INTRO);
   }
-  function takeBack() { setSteps(steps.slice(0, Math.max(0, mineAt))); setHint(false); setAsking(false); }
+  function takeBack() { setSteps(steps.slice(0, Math.max(base, mineAt))); setHint(false); setAsking(false); }
 
   if (!started) return (
     <main className="st">
-      <section className="stage"><Board fen={START} flip={choice === "b"} /><p>{level.name}</p></section>
+      <section className="stage"><Board fen={before.at(-1)?.fen ?? START} from={before.at(-1)?.from ?? ""} to={before.at(-1)?.to ?? ""} flip={choice === "b"} /><p>{gambit === null ? level.name : `${gambit.name}: ${gambit.text}`}</p></section>
       <section className="panel"><ThemeButton /><div className="col">
         <div><button className="link" onClick={onExit}>Back</button><h1>Play Stockfish</h1><p className="lead">Play a full game. The coach reviews it when you finish.</p></div>
+        <div><h2>Start from</h2><Dropdown label="Start from" choices={OPENINGS} value={opening} disabled={false} opensUp={false}
+          onChange={(id) => { setOpening(id); const g = GAMBITS.find((x) => x.id === id) ?? null; if (g !== null) setChoice(g.side); }} /></div>
         <div><h2>Your colour</h2><div className="sides">{CHOICES.map((c) => <button key={c.value} aria-pressed={choice === c.value} onClick={() => setChoice(c.value)}><span>{c.pieces.map((p) => <img key={p} alt="" src={pieceUrl(p)} />)}</span>{c.name}</button>)}</div></div>
         <div><label htmlFor="strength">Strength: {level.name}</label><input id="strength" type="range" min={0} max={LEVELS.length - 1} value={levelAt} aria-valuetext={level.name} onChange={(e) => setLevelAt(+e.target.value)} />
           <div className="ends"><span>Easier</span><span>{level.detail}</span><span>Harder</span></div></div>
@@ -158,7 +170,7 @@ export default function Play({ search, onReview, onExit }: Props) {
         {error && <p className="err" role="alert">{error} <button className="link" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Try again</button></p>}
         <div className="moves" ref={list}>{steps.map((s, i) => <span key={i} className={i === steps.length - 1 ? "on" : ""}>{i % 2 === 0 && <em>{i / 2 + 1}.</em>} {s.san}</span>)}</div>
         {end !== null ? <>
-          <button className="btn p" disabled={steps.length === 0} onClick={() => onReview(gamePgn(steps, side, level.name, resigned), side)}>Review this game</button>
+          <button className="btn p" disabled={steps.length <= base} onClick={() => onReview(gamePgn(steps, side, level.name, resigned), side)}>Review this game</button>
           <div className="row"><button className="btn grow" onClick={start}>Play again</button><button className="btn grow" onClick={() => setStarted(false)}>Change settings</button><button className="btn grow" onClick={onExit}>Home</button></div>
         </> : asking ? (
           <div className="row"><b className="grow">Resign this game?</b><button className="btn" onClick={() => setAsking(false)}>Keep playing</button><button className="btn" onClick={() => { setResigned(true); setAsking(false); }}>Resign</button></div>
