@@ -21,10 +21,11 @@ export function unlockOnTap(): () => void {
 }
 
 /** False when the browser still waits for a tap. Its own promise can stay open forever, so there is a time limit. */
+const isRunning = (ac: AudioContext): boolean => ac.state === "running";
 async function ready(ac: AudioContext): Promise<boolean> {
-  if (ac.state === "running") return true;
+  if (isRunning(ac)) return true;
   await Promise.race([ac.resume(), new Promise((done) => { setTimeout(done, START_WAIT); })]);
-  return ac.state === "running";
+  return isRunning(ac);
 }
 
 function tone(ac: AudioContext, hz: number, at: number, len: number) {
