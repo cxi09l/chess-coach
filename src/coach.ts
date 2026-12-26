@@ -36,6 +36,7 @@ export const showEval = (cp: number, mate: number | null): string =>
 export function tryComment(v: Verdict): string {
   if (v.mate === 0) return "Checkmate!";
   if (v.reply === null) return "That ends the game in a draw.";
+  if (v.rating === "brilliant") return `Brilliant! It leaves a piece to take, and it still works. The strongest reply is ${v.reply}.`;
   if (v.best === null || v.rating === "best") return `Best move here. The strongest reply is ${v.reply}.`;
   if (v.loss < 5) return `That works. ${v.best} is the first choice, but only just.`;
   if (v.loss < 10) return `Playable, but ${v.best} is better.`;

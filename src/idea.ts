@@ -1,5 +1,5 @@
 import { Chess, type Move } from "chess.js";
-import { candidates, gain, isSacrifice, NAME, offer, VALUE, winChance, type Option, type Step } from "./analyse";
+import { candidates, gain, isSacrifice, judge, NAME, offer, VALUE, winChance, type Option, type Step, type Verdict } from "./analyse";
 import { showEval } from "./coach";
 import type { Line } from "./engine";
 import { loosePieces } from "./threats";
@@ -60,6 +60,14 @@ function findBrilliant(fen: string, lines: Line[], found: Option[]): Option[] {
   const top = candidates(fen, lines, null), best = top.at(0) ?? null;
   const first = best === null ? [] : top.filter((o) => isBrilliant(fen, o, best));
   return [...first, ...found.filter((o) => !first.some((x) => x.san === o.san))];
+}
+
+/** Rates a tried move with the same brilliant check as the suggestions, so the two always agree. */
+export function rate(fen: string, step: Step, lines: Line[], found: Option[], after: Line): Verdict | null {
+  const before = lines.at(0) ?? null;
+  if (before === null) return null;
+  const verdict = judge(fen, step, before, after), brilliant = allBrilliant(fen, lines, found).find((o) => o.san === step.san) ?? null;
+  return brilliant === null ? verdict : { ...verdict, rating: "brilliant", loss: brilliant.loss };
 }
 
 /** Enemy pieces the moved piece could take next with profit. */

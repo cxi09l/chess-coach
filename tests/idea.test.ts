@@ -1,7 +1,8 @@
 import { Chess } from "chess.js";
+import { tryComment } from "../src/coach";
 import { expect, it } from "vitest";
 import { playLine, type Option } from "../src/analyse";
-import { allBrilliant, brilliantMoves, explain, isBrilliant, outcome, sacrifices } from "../src/idea";
+import { allBrilliant, brilliantMoves, explain, isBrilliant, outcome, rate, sacrifices } from "../src/idea";
 
 const after = (moves: string): string => { const g = new Chess(); moves.split(" ").forEach((m) => g.move(m)); return g.fen(); };
 const option = (fen: string, pv: string, cp: number): Option => { const steps = playLine(fen, pv.split(" ")); return { san: steps[0].san, cp, mate: null, loss: 0, played: false, steps }; };
@@ -58,4 +59,12 @@ it("gives one answer when only the engine's top choices show the brilliant move"
 });
 it("does not call a simple trick a sacrifice, even when it is refused", () => {
   for (const pv of ["c3e4 f6e4 d2b4 a7a5 b4d2", "c3e4 b4d2 d1d2"]) { const o = option(PIN, pv, 70); expect(isBrilliant(PIN, o, o)).toBe(false); }
+});
+it("rates a brilliant move as brilliant when it is tried on the board", () => {
+  const legal = after("e4 e5 Nf3 Nc6 Bc4 d6 Nc3 Bg4 h3 Bh5"), best = { cp: 230, mate: null, pv: ["f3e5", "c6e5", "d1h5"] }, quiet = { cp: 100, mate: null, pv: ["d2d3"] };
+  const reply = { cp: 230, mate: null, pv: ["c6e5"] };
+  const tried = rate(legal, playLine(legal, ["f3e5"])[0], [best, quiet], [], reply);
+  expect(tried?.rating).toBe("brilliant");
+  expect(tried === null ? "" : tryComment(tried)).toContain("Brilliant!");
+  expect(rate(legal, playLine(legal, ["d2d3"])[0], [best, quiet], [], { ...reply, cp: 100 })?.rating).toBe("mistake");
 });

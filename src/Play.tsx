@@ -1,11 +1,12 @@
 import { Chess, type Move } from "chess.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { judge, playLine, toSan, type Step } from "./analyse";
+import { playLine, toSan, type Option, type Step } from "./analyse";
 import { BADGE } from "./badges";
 import Board, { pieceUrl } from "./Board";
 import { LEVELS, pickMove } from "./bot";
 import { tryComment } from "./coach";
 import type { Line } from "./engine";
+import { rate } from "./idea";
 import { moveSound } from "./sound";
 import type { Arrow } from "./threats";
 import { useMoves } from "./useMoves";
@@ -21,6 +22,7 @@ const START = new Chess().fen(), COACH_NODES = 150_000, BOT_PAUSE = 500;
 const CHOICES: { value: Choice; name: string; pieces: string[] }[] = [
   { value: "w", name: "White", pieces: ["K"] }, { value: "b", name: "Black", pieces: ["k"] }, { value: "random", name: "Random", pieces: ["K", "k"] },
 ];
+const NO_LINES: Line[] = [], NO_MOVES: Option[] = [];
 const pause = (ms: number) => new Promise<null>((done) => { setTimeout(() => done(null), ms); });
 
 function replay(steps: Step[]): Chess {
@@ -96,8 +98,8 @@ export default function Play({ search, onReview, onExit }: Props) {
     );
   }, [missing, attempt]);
 
-  const a = evals[beforeMine]?.at(0) ?? null, b = mineStep === null ? null : evals[mineStep.fen]?.at(0) ?? null;
-  const verdict = mineStep !== null && a !== null && b !== null ? judge(beforeMine, mineStep, a, b) : null;
+  const b = mineStep === null ? null : evals[mineStep.fen]?.at(0) ?? null;
+  const verdict = mineStep !== null && b !== null ? rate(beforeMine, mineStep, evals[beforeMine] ?? NO_LINES, NO_MOVES, b) : null;
   const bestNow = myTurn ? evals[fen]?.at(0) ?? null : null;
   const bestSan = bestNow === null ? null : toSan(fen, bestNow.pv, 1).at(0) ?? null, bestStep = bestNow === null ? null : playLine(fen, bestNow.pv, 1).at(0) ?? null;
   const arrows: Arrow[] = hint && bestStep !== null ? [{ from: bestStep.from, to: bestStep.to, kind: "better" }] : [];

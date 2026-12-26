@@ -1,13 +1,13 @@
 import { Chess, type Move } from "chess.js";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { candidates, judge, winChance, type Option, type Position, type Rating, type Reviewed, type Step } from "./analyse";
+import { candidates, winChance, type Option, type Position, type Rating, type Reviewed, type Step } from "./analyse";
 import { BADGE, RATINGS } from "./badges";
 import Board from "./Board";
 import type { Opening } from "./book";
 import { advise, comment, optionTag, showEval, tryComment } from "./coach";
 import { playOut } from "./ending";
 import type { Line } from "./engine";
-import { allBrilliant, brilliantMoves, explain, outcome, sacrifices } from "./idea";
+import { allBrilliant, brilliantMoves, explain, outcome, rate, sacrifices } from "./idea";
 import { fromReview, type Puzzle } from "./puzzles";
 import { hush, moveSound, speak } from "./sound";
 import { arrowsFor, loosePieces, type Arrow } from "./threats";
@@ -116,14 +116,14 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
 
   const here = linesAt(fen)?.at(0) ?? null;
   const parent = before === null ? null : linesAt(before)?.at(0) ?? null;
-  const verdict = step !== null && before !== null && parent !== null && here !== null ? judge(before, step, parent, here) : null;
+  const verdict = step !== null && before !== null && here !== null ? rate(before, step, linesAt(before) ?? NO_LINES, foundAt(before) ?? NO_MOVES, here) : null;
   const instead: Option[] = before === null ? played?.options ?? [] : candidates(before, linesAt(before) ?? [], null);
   const next: Option[] = line === null ? [] : candidates(fen, linesAt(fen) ?? [], null);
   const best = instead.at(0) ?? null;
   const loss = line === null ? played?.loss ?? 0 : verdict?.loss ?? 0;
   const bestIsPlayed = best !== null && best.san === (step?.san ?? played?.san ?? null);
   const current = step?.san ?? played?.san ?? null;
-  const brilliant = best === null || (line === null && played?.rating === "brilliant") ? null : brilliantAt(from).find((o) => o.san !== current) ?? null;
+  const brilliant = best === null || (line === null ? played?.rating : verdict?.rating) === "brilliant" ? null : brilliantAt(from).find((o) => o.san !== current) ?? null;
   const suggest = brilliant ?? (best !== null && !bestIsPlayed && loss >= 2 && (line !== null || played?.rating !== "book") ? best : null);
   const missedBrilliant = useMemo(() => moves.filter((m) => m.color === side && m.rating !== "brilliant").flatMap((m) => {
     const o = allBrilliant(m.before, evals[m.before] ?? NO_LINES, found[m.before] ?? NO_MOVES).find((x) => x.san !== m.san) ?? null;
@@ -213,8 +213,8 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
 
   const top = side === "w" ? res.black : res.white, bottom = side === "w" ? res.white : res.black;
   const who = played === null ? "" : played.color === side ? "You" : played.color === "w" ? res.white : res.black;
-  const optionRow = (o: Option, key: string, open: () => void) => (
-    <button key={key} className="alt" onClick={open}><b>{o.san}</b><span>{optionTag(o)}: {o.steps.slice(1).map((s) => s.san).join(" ")}</span><strong>{showEval(o.cp, o.mate)}</strong></button>
+  const optionRow = (o: Option, at: string, key: string, open: () => void) => (
+    <button key={key} className="alt" onClick={open}><b>{o.san}</b><span>{!o.played && brilliantAt(at).some((x) => x.san === o.san) ? "brilliant" : optionTag(o)}: {o.steps.slice(1).map((s) => s.san).join(" ")}</span><strong>{showEval(o.cp, o.mate)}</strong></button>
   );
   const skeleton = <div className="skeleton" aria-label="Checking the move"><i /><i /></div>;
   const moverChance = best === null ? 50 : from.split(" ")[1] === "w" ? winChance(best.cp) : 100 - winChance(best.cp);
@@ -231,6 +231,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
     </div>
   );
   const spotFound = foundAt(spot), spotBrilliant = brilliantAt(spot).find((o) => spot === fen || o.san !== current) ?? null;
+  const spotIsPlayed = spot !== fen && brilliantAt(spot).some((o) => o.san === current);
   const spotBest = candidates(spot, linesAt(spot) ?? [], null).at(0) ?? null;
   const spotOver = spot === fen && legal.length === 0;
   const playSpot = (o: Option) => (spot === fen ? show(branch(line, fen, o.steps, "engine")) : insteadLine(o));
@@ -238,6 +239,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
     <div className="finder" id="finder" role="region" aria-label="Brilliant move" aria-live="polite">
       <div className="row"><h2>{spot === fen ? `${side === toMove ? "Your move" : "The move"} after ${current ?? "the start"}` : `Instead of ${line === null ? played?.label ?? "" : current ?? ""}`}</h2><button className="mut" onClick={() => setPanel(null)}>Close</button></div>
       {spotOver ? <p>The game is over here.</p> : finderError ? <p className="err" role="alert">{finderError}</p> : spotFound === null && spotBrilliant === null ? skeleton : spotBrilliant === null ?
+        spotIsPlayed ? <p><Badge rating="brilliant" /> <strong>{current}</strong> is the brilliant move here.</p> :
         <><p><strong>No brilliant move here.</strong> No sacrifice works in this position.</p>
           {spotBest !== null && <p>{spotBest.san === current && spot !== fen ? <>You played the best move, {spotBest.san}.</> : <>The best move is <button className="inline" onClick={() => playSpot(spotBest)}>{spotBest.san}</button>.</>}</p>}</> :
         <div className="better">
@@ -308,7 +310,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
                 <div className="chips">{line.steps.map((s, i) => <button key={i} className={i === line.at - 1 ? "on" : ""} onClick={() => show({ ...line, at: i + 1 })}>{s.san}</button>)}</div>
                 {failed !== null && failed.fen === missing ? <p className="err" role="alert">{failed.message}</p> : verdict === null ? skeleton :
                   <><p className="verdict"><Badge rating={verdict.rating} /> <strong>{step.san}</strong> {tryComment(verdict)}</p>{before !== null && facts(explain(before, tried, verdict.loss < 2), outcome(before, tried, verdict.cp, verdict.mate))}{better}</>}
-                {next.length > 0 && <><h2>Best replies</h2>{next.map((o, i) => optionRow(o, `n${i}`, () => show(branch(line, line.start, o.steps, line.key))))}</>}
+                {next.length > 0 && <><h2>Best replies</h2>{next.map((o, i) => optionRow(o, fen, `n${i}`, () => show(branch(line, line.start, o.steps, line.key))))}</>}
               </div>
             )}
             <div className="talk" ref={list}>
@@ -324,7 +326,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
             {ply === 0 && line === null && brilliantList}
             {line === null && played !== null && <>
               <h2>Other choices for {played.label}</h2>
-              {played.options.map((o, i) => optionRow(o, `o${i}`, () => insteadLine(o)))}
+              {played.options.map((o, i) => optionRow(o, played.before, `o${i}`, () => insteadLine(o)))}
               {afterPlayed !== null && <button className="alt after" onClick={() => show(branch(null, afterPlayed.fen, afterPlayed.reply, "engine"))}><b>What happens next</b><strong>{showEval(afterPlayed.cp, afterPlayed.mate)}</strong><span>{afterPlayed.reply.map((s) => s.san).join(" ")}</span></button>}
             </>}
             <h2>Fix these first</h2>
