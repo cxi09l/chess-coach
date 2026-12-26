@@ -22,7 +22,7 @@ const PAGES = [
     body: `<h1>Analyse your Chess.com games for free</h1>
 <p class="lead">Enter your username, pick a game, and see where it turned. The analysis runs in your browser, so there is no daily limit.</p>
 <h2>Import by username</h2>
-<ol><li>Open <a href="/">Chess Coach</a> and choose <b>Chess.com</b>.</li><li>Type your username and select <b>Show games</b>. You see up to 20 finished games from your last 3 months of play.</li><li>Select a game, then <b>Analyse game</b>.</li></ol>
+<ol><li>Open <a href="/">Chess Coach</a> and choose <b>Chess.com</b>.</li><li>Type your username and select <b>Show games</b>. Your newest finished games show first. Select <b>Show older games</b> to go further back.</li><li>A quick scan marks games with blunders and brilliant moves. Use the filter to find them.</li><li>Select a game, then <b>Analyse game</b>.</li></ol>
 <p>We read only public, finished games. You never enter a password.</p>
 <h2>Or paste the PGN</h2>
 <p>Open a finished game on Chess.com, open its share menu, and copy the PGN. In Chess Coach, choose <b>Paste a game</b> and paste it. The board shows your game when the text is complete.</p>

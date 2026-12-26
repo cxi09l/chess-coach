@@ -27,7 +27,17 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** One network counts as one address: a home IPv6 connection owns a whole /64. */
+export function network(address: string): string {
+  const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(address)?.at(1) ?? null;
+  if (v4 !== null) return v4;
+  if (!address.includes(":")) return address;
+  const [head, tail = ""] = address.toLowerCase().split("::"), left = head.split(":").filter(Boolean), right = tail.split(":").filter(Boolean);
+  const groups = address.includes("::") ? [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
 const addressOf = (r: Request): string => r.headers.get("CF-Connecting-IP") ?? "unknown";
+const addressHash = (r: Request, env: Env): Promise<string> => sha256(env.HASH_SALT + network(addressOf(r)));
 const voterOf = (r: Request): string | null => VOTER.exec(r.headers.get("Cookie") ?? "")?.at(1) ?? null;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const line = (v: unknown): string => (typeof v === "string" ? v.replace(/\p{C}+/gu, " ").replace(/\s+/g, " ").trim() : "");
@@ -77,10 +87,10 @@ export async function postIdea({ request, env }: Context, botCheck: BotCheck): P
   if (role !== "player" && role !== "developer") throw new Refused(400, "Choose Player or Developer.");
   const address = addressOf(request), token = body["token"];
   if (typeof token !== "string" || token === "" || !(await botCheck(token, address, env.TURNSTILE_SECRET))) throw new Refused(400, "The bot check did not pass. Try again.");
-  const hash = await sha256(env.HASH_SALT + address), now = Date.now();
-  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM ideas WHERE address_hash = ? AND created_at > ?").bind(hash, now - DAY).first<{ n: number }>();
-  if ((recent?.n ?? 0) >= POSTS_PER_DAY) throw new Refused(429, `You can post ${POSTS_PER_DAY} ideas a day. Come back tomorrow.`);
-  await env.DB.prepare("INSERT INTO ideas (id, title, text, role, address_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(uuidv7(now), title, text, role, hash, now).run();
+  const hash = await addressHash(request, env), now = Date.now();
+  const saved = await env.DB.prepare("INSERT INTO ideas (id, title, text, role, address_hash, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM ideas WHERE address_hash = ? AND created_at > ?) < ?")
+    .bind(uuidv7(now), title, text, role, hash, now, hash, now - DAY, POSTS_PER_DAY).run();
+  if (saved.meta.changes === 0) throw new Refused(429, `You can post ${POSTS_PER_DAY} ideas a day. Come back tomorrow.`);
   return json({ ok: true }, 201);
 }
 
@@ -92,7 +102,7 @@ export async function voteIdea({ request, env, params }: Context): Promise<Respo
   if (idea.status === "done") throw new Refused(409, "This idea is already done.");
   const known = voterOf(request), voter = known ?? crypto.randomUUID(), now = Date.now();
   if (on) {
-    const hash = await sha256(env.HASH_SALT + addressOf(request));
+    const hash = await addressHash(request, env);
     await env.DB.prepare("INSERT INTO votes (idea_id, voter, address_hash, created_at) SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM votes WHERE idea_id = ? AND address_hash = ?) < ? ON CONFLICT DO NOTHING")
       .bind(id, voter, hash, now, id, hash, VOTES_PER_ADDRESS).run();
   } else await env.DB.prepare("DELETE FROM votes WHERE idea_id = ? AND voter = ?").bind(id, voter).run();

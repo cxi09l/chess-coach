@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { loadGame } from "./analyse";
 import Board from "./Board";
 import Dropdown, { type Choice } from "./Dropdown";
-import { fetchGames, type Listed, type Site } from "./games";
+import { fetchGames, type GamePage, type Listed, type Site } from "./games";
 import type { Line } from "./engine";
 import { SAMPLE } from "./sample";
 import { loadScans, matches, saveScans, scanGame, type Filter, type Scan } from "./scan";
@@ -17,11 +17,11 @@ interface Props {
   scan: (fen: string, wanted: () => boolean) => Promise<Line[]>;
   onRun: (pgn: string, side: Side) => void; onStop: () => void; onLearn: () => void; onPlay: () => void;
 }
-interface Memory { site: Site; user: string; games: Listed[] | null; picked: number }
+interface Memory { site: Site; user: string; games: Listed[] | null; older: GamePage["older"]; picked: number }
 
 const SITES: Choice<Site>[] = [
-  { value: "chesscom", name: "Chess.com", detail: "Last 20 games, up to 3 months" },
-  { value: "lichess", name: "Lichess", detail: "Last 20 games" },
+  { value: "chesscom", name: "Chess.com", detail: "Your newest games first" },
+  { value: "lichess", name: "Lichess", detail: "Your newest games first" },
 ];
 const LEVELS: Choice<number>[] = [
   { value: 150_000, name: "Quick", detail: "Fastest, less exact" },
@@ -31,7 +31,7 @@ const LEVELS: Choice<number>[] = [
 const EMPTY = new Chess().fen();
 
 // Kept outside the component so the list survives going back from a review.
-let memory: Memory = { site: "chesscom", user: "", games: null, picked: 0 };
+let memory: Memory = { site: "chesscom", user: "", games: null, older: null, picked: 0 };
 
 /** Null when the text is not a readable game. */
 export function preview(pgn: string): Preview | null {
@@ -47,6 +47,8 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
   const [site, setSite] = useState(memory.site);
   const [user, setUser] = useState(memory.user);
   const [games, setGames] = useState(memory.games);
+  const [older, setOlder] = useState<GamePage["older"]>(() => memory.older);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [picked, setPicked] = useState(memory.picked);
   const [loading, setLoading] = useState(false);
   const [importError, setImportError] = useState("");
@@ -85,11 +87,21 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
   async function find(e: FormEvent) {
     e.preventDefault(); setImportError(""); setLoading(true); setGames(null);
     try {
-      const found = await fetchGames(site, user);
-      setGames(found); setPicked(0);
-      memory = { site, user, games: found, picked: 0 };
+      const page = await fetchGames(site, user);
+      setGames(page.games); setOlder(() => page.older); setPicked(0);
+      memory = { site, user, games: page.games, older: page.older, picked: 0 };
     } catch (x) { setImportError(x instanceof Error ? x.message : "Import failed."); }
     finally { setLoading(false); }
+  }
+  async function findOlder() {
+    if (older === null || games === null) return;
+    setImportError(""); setLoadingOlder(true);
+    try {
+      const page = await older(), known = new Set(games.map((g) => g.id)), all = [...games, ...page.games.filter((g) => !known.has(g.id))];
+      setGames(all); setOlder(() => page.older);
+      memory = { ...memory, games: all, older: page.older };
+    } catch (x) { setImportError(x instanceof Error ? x.message : "Import failed."); }
+    finally { setLoadingOlder(false); }
   }
   function choose(i: number) { setPicked(i); memory = { ...memory, picked: i }; }
 
@@ -130,6 +142,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
                   </>}</span>
                 </button>
               ))}
+              {older !== null && !loading && <button className="btn older" disabled={loadingOlder || busy} onClick={() => { void findOlder(); }}>{loadingOlder && <i className="spin" />}Show older games</button>}
             </div>
           </div>
         ) : (

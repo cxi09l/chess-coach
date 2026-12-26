@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { beforeEach, expect, it } from "vitest";
-import { adminChange, adminList, handle, listIdeas, postIdea, uuidv7, voteIdea, type Context, type Database, type Idea, type Statement } from "../server/ideas";
+import { adminChange, adminList, handle, listIdeas, network, postIdea, uuidv7, voteIdea, type Context, type Database, type Idea, type Statement } from "../server/ideas";
 
 const SITE = "https://chess.test", KEY = "k".repeat(40), FIRST = "0193f000-0000-7000-8000-000000000001", DONE = "0193f000-0000-7000-8000-000000000008";
 const { DatabaseSync: Sqlite } = process.getBuiltinModule("node:sqlite");
@@ -76,4 +76,11 @@ it("keeps the admin actions behind the key", async () => {
 it("makes ids that sort by time", () => {
   expect(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(uuidv7(Date.now()))).toBe(true);
   expect(uuidv7(1000) < uuidv7(2000)).toBe(true);
+});
+it("treats one IPv6 network as one address", async () => {
+  expect(network("2001:DB8:0:1::5")).toBe(network("2001:db8:0:1:ffff:1:2:3"));
+  expect(network("2001:db8:0:1::5") === network("2001:db8:0:2::5")).toBe(false);
+  expect(network("::ffff:1.2.3.4")).toBe("1.2.3.4");
+  for (let i = 0; i < 8; i++) await voteIdea(context({ on: true }, { "CF-Connecting-IP": `2001:db8:0:1::${i}` }, FIRST));
+  expect((await ideas())[0].votes).toBe(5);
 });
