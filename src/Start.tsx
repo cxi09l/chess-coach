@@ -13,7 +13,11 @@ import { inWorker } from "./scanWorker";
 
 type Side = "w" | "b";
 type Tab = "mine" | "paste";
-export interface Preview { fens: string[]; last: { from: string; to: string }; title: string }
+export interface Preview { fens: string[]; last: { from: string; to: string }; title: string; black: string }
+
+/** A pasted game is seen from White unless Black is the visitor. */
+export const pastedSide = (game: Preview | null, user: string): Side => (game !== null && user.trim() !== "" && game.black.toLowerCase() === user.trim().toLowerCase() ? "b" : "w");
+
 interface Props {
   savedPgn: string; level: number; onLevel: (n: number) => void;
   progress: [number, number] | null; error: string; dueCount: number;
@@ -40,7 +44,7 @@ let memory: Memory = { site: "chesscom", user: "", games: null, older: null, pic
 export function preview(pgn: string): Preview | null {
   try {
     const g = loadGame(pgn), last = g.moves[g.moves.length - 1], n = Math.ceil(g.moves.length / 2);
-    return { fens: g.fens, last: { from: last.from, to: last.to }, title: `${g.headers["White"] ?? "White"} vs ${g.headers["Black"] ?? "Black"}, ${n} move${n === 1 ? "" : "s"}` };
+    return { fens: g.fens, last: { from: last.from, to: last.to }, title: `${g.headers["White"] ?? "White"} vs ${g.headers["Black"] ?? "Black"}, ${n} move${n === 1 ? "" : "s"}`, black: g.headers["Black"] ?? "" };
   } catch { return null; }
 }
 
@@ -61,8 +65,8 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
 
   const chosen = games === null ? null : games.at(picked) ?? null;
   const pgn = tab === "paste" ? text : chosen === null ? "" : chosen.pgn;
-  const side: Side = tab === "mine" && chosen !== null ? chosen.side : "w";
   const game = useMemo(() => (pgn.trim() ? preview(pgn) : null), [pgn]);
+  const side: Side = tab === "mine" && chosen !== null ? chosen.side : pastedSide(game, user);
   const busy = progress !== null;
   const fen = game === null ? EMPTY : progress === null ? game.fens[game.fens.length - 1] : game.fens[Math.min(progress[0], game.fens.length - 1)];
   const mark = game !== null && !busy ? game.last : { from: "", to: "" };
@@ -166,6 +170,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
                   </>}</span>
                 </button>
               ))}
+              {same && <p className="hint">Games against bots are not in this list. Copy the PGN and use <button className="link" disabled={busy} onClick={() => setTab("paste")}>Paste a game</button>.</p>}
               {older !== null && !loading && same && <button className="btn older" disabled={loadingOlder || busy} onClick={() => { void findOlder(); }}>{loadingOlder && <i className="spin" />}Show older games</button>}
             </div>
           </div>

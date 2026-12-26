@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { preview } from "../src/Start";
+import { pastedSide, preview } from "../src/Start";
 import { SAMPLE } from "../src/sample";
 
 it("previews a pasted game", () => {
@@ -10,4 +10,11 @@ it("previews a pasted game", () => {
 it("shows nothing for text that is not a game", () => {
   expect(preview("hello")).toBeNull();
   expect(preview("1. e4 e5 2. Ke4")).toBeNull();
+});
+it("shows a pasted game from the visitor's side", () => {
+  const p = preview(SAMPLE);
+  expect(pastedSide(p, " saeyron ")).toBe("b");
+  expect(pastedSide(p, "smsinx")).toBe("w");
+  expect(pastedSide(p, "")).toBe("w");
+  expect(pastedSide(preview("1. e4 e5"), "")).toBe("w");
 });
