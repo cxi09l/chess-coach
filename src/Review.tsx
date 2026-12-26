@@ -238,8 +238,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const finder = (
     <div className="finder" id="finder" role="region" aria-label="Brilliant move" aria-live="polite">
       <div className="row"><h2>{spot === fen ? `${side === toMove ? "Your move" : "The move"} after ${current ?? "the start"}` : `Instead of ${line === null ? played?.label ?? "" : current ?? ""}`}</h2><button className="mut" onClick={() => setPanel(null)}>Close</button></div>
-      {spotOver ? <p>The game is over here.</p> : finderError ? <p className="err" role="alert">{finderError}</p> : spotFound === null && spotBrilliant === null ? skeleton : spotBrilliant === null ?
-        spotIsPlayed ? <p><Badge rating="brilliant" /> <strong>{current}</strong> is the brilliant move here.</p> :
+      {spotOver ? <p>The game is over here.</p> : spotIsPlayed ? <p><Badge rating="brilliant" /> <strong>{current}</strong> is the brilliant move here.</p> : finderError ? <p className="err" role="alert">{finderError}</p> : spotFound === null && spotBrilliant === null ? skeleton : spotBrilliant === null ?
         <><p><strong>No brilliant move here.</strong> No sacrifice works in this position.</p>
           {spotBest !== null && <p>{spotBest.san === current && spot !== fen ? <>You played the best move, {spotBest.san}.</> : <>The best move is <button className="inline" onClick={() => playSpot(spotBest)}>{spotBest.san}</button>.</>}</p>}</> :
         <div className="better">
