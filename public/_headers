@@ -1,2 +1,5 @@
 /googled54ddf0a6da05e95.html
   Content-Type: text/html; charset=utf-8
+
+/voice/*
+  Cache-Control: public, max-age=2592000

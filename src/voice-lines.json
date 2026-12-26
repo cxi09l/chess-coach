@@ -1,0 +1,483 @@
+{
+ "phrases": {
+  "Book move.": {
+   "id": "book-move",
+   "say": [
+    [
+     "Book move.",
+     1.12
+    ]
+   ]
+  },
+  "Known theory.": {
+   "id": "known-theory",
+   "say": [
+    [
+     "Known theory.",
+     1.12
+    ]
+   ]
+  },
+  "Still in the book.": {
+   "id": "still-in-the-book",
+   "say": [
+    [
+     "Still in the book.",
+     1.12
+    ]
+   ]
+  },
+  "What a move!": {
+   "id": "what-a-move",
+   "say": [
+    [
+     "What a move!",
+     1.12
+    ]
+   ]
+  },
+  "Oh, that is nasty. Great move!": {
+   "id": "oh-that-is-nasty-great-move",
+   "say": [
+    [
+     "Oh, that is nasty. Great move!",
+     1.12
+    ]
+   ]
+  },
+  "Best move.": {
+   "id": "best-move",
+   "say": [
+    [
+     "Best move.",
+     1.12
+    ]
+   ]
+  },
+  "Spot on.": {
+   "id": "spot-on",
+   "say": [
+    [
+     "Spot on.",
+     1.12
+    ]
+   ]
+  },
+  "Nothing to complain about.": {
+   "id": "nothing-to-complain-about",
+   "say": [
+    [
+     "Nothing to complain about.",
+     1.12
+    ]
+   ]
+  },
+  "Excellent. Very solid.": {
+   "id": "excellent-very-solid",
+   "say": [
+    [
+     "Excellent. Very solid.",
+     1.12
+    ]
+   ]
+  },
+  "Clean.": {
+   "id": "clean",
+   "say": [
+    [
+     "Clean.",
+     1.12
+    ]
+   ]
+  },
+  "Good move.": {
+   "id": "good-move",
+   "say": [
+    [
+     "Good move.",
+     1.12
+    ]
+   ]
+  },
+  "Not bad at all.": {
+   "id": "not-bad-at-all",
+   "say": [
+    [
+     "Not bad at all.",
+     1.12
+    ]
+   ]
+  },
+  "Hmm. A bit loose.": {
+   "id": "hmm-a-bit-loose",
+   "say": [
+    [
+     "Hmm. A bit loose.",
+     1.12
+    ]
+   ]
+  },
+  "Okay, but you could have played better.": {
+   "id": "okay-but-you-could-have-played-better",
+   "say": [
+    [
+     "Okay, but you could have played better.",
+     1.12
+    ]
+   ]
+  },
+  "Oh no. That is a mistake.": {
+   "id": "oh-no-that-is-a-mistake",
+   "say": [
+    [
+     "Oh no. That is a mistake.",
+     1.12
+    ]
+   ]
+  },
+  "Why? Why would you do that?": {
+   "id": "why-why-would-you-do-that",
+   "say": [
+    [
+     "Why? Why would you do that?",
+     1.12
+    ]
+   ]
+  },
+  "It was right there! Missed it.": {
+   "id": "it-was-right-there-missed-it",
+   "say": [
+    [
+     "It was right there!",
+     1.0
+    ],
+    [
+     "Missed it.",
+     1.05
+    ]
+   ]
+  },
+  "You could have played better!": {
+   "id": "you-could-have-played-better",
+   "say": [
+    [
+     "You could have played better!",
+     1.12
+    ]
+   ]
+  },
+  "Nooo! Blunder!": {
+   "id": "nooo-blunder",
+   "say": [
+    [
+     "Nooooo!",
+     0.7
+    ],
+    [
+     "Blunder!",
+     1.05
+    ]
+   ]
+  },
+  "Oh no. Oh no, no, no.": {
+   "id": "oh-no-oh-no-no-no",
+   "say": [
+    [
+     "Oh no. Oh no, no, no.",
+     1.12
+    ]
+   ]
+  },
+  "Checkmate!": {
+   "id": "checkmate",
+   "say": [
+    [
+     "Checkmate!",
+     1.12
+    ]
+   ]
+  },
+  "That ends the game in a draw.": {
+   "id": "that-ends-the-game-in-a-draw",
+   "say": [
+    [
+     "That ends the game in a draw.",
+     1.12
+    ]
+   ]
+  },
+  "Best move here.": {
+   "id": "best-move-here",
+   "say": [
+    [
+     "Best move here.",
+     1.12
+    ]
+   ]
+  },
+  "AND YOU HAVE SACRIFICED THE ROOOOOK! And it works. Brilliant!": {
+   "id": "you-have-sacrificed-rook",
+   "say": [
+    [
+     "And you have sacrificed",
+     1.05
+    ],
+    [
+     "THE ROOOOK!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND YOU HAVE SACRIFICED THE QUEEEEEN! And it works. Brilliant!": {
+   "id": "you-have-sacrificed-queen",
+   "say": [
+    [
+     "And you have sacrificed",
+     1.05
+    ],
+    [
+     "THE QUEEEEN!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND YOU HAVE SACRIFICED THE BISHOOOOP! And it works. Brilliant!": {
+   "id": "you-have-sacrificed-bishop",
+   "say": [
+    [
+     "And you have sacrificed",
+     1.05
+    ],
+    [
+     "THE BISHOP!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND YOU HAVE SACRIFICED THE KNIIIIIGHT! And it works. Brilliant!": {
+   "id": "you-have-sacrificed-knight",
+   "say": [
+    [
+     "And you have sacrificed",
+     1.05
+    ],
+    [
+     "THE KNIGHT!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND WHITE HAS SACRIFICED THE ROOOOOK! And it works. Brilliant!": {
+   "id": "white-has-sacrificed-rook",
+   "say": [
+    [
+     "And white has sacrificed",
+     1.05
+    ],
+    [
+     "THE ROOOOK!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND WHITE HAS SACRIFICED THE QUEEEEEN! And it works. Brilliant!": {
+   "id": "white-has-sacrificed-queen",
+   "say": [
+    [
+     "And white has sacrificed",
+     1.05
+    ],
+    [
+     "THE QUEEEEN!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND WHITE HAS SACRIFICED THE BISHOOOOP! And it works. Brilliant!": {
+   "id": "white-has-sacrificed-bishop",
+   "say": [
+    [
+     "And white has sacrificed",
+     1.05
+    ],
+    [
+     "THE BISHOP!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND WHITE HAS SACRIFICED THE KNIIIIIGHT! And it works. Brilliant!": {
+   "id": "white-has-sacrificed-knight",
+   "say": [
+    [
+     "And white has sacrificed",
+     1.05
+    ],
+    [
+     "THE KNIGHT!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND BLACK HAS SACRIFICED THE ROOOOOK! And it works. Brilliant!": {
+   "id": "black-has-sacrificed-rook",
+   "say": [
+    [
+     "And black has sacrificed",
+     1.05
+    ],
+    [
+     "THE ROOOOK!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND BLACK HAS SACRIFICED THE QUEEEEEN! And it works. Brilliant!": {
+   "id": "black-has-sacrificed-queen",
+   "say": [
+    [
+     "And black has sacrificed",
+     1.05
+    ],
+    [
+     "THE QUEEEEN!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND BLACK HAS SACRIFICED THE BISHOOOOP! And it works. Brilliant!": {
+   "id": "black-has-sacrificed-bishop",
+   "say": [
+    [
+     "And black has sacrificed",
+     1.05
+    ],
+    [
+     "THE BISHOP!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "AND BLACK HAS SACRIFICED THE KNIIIIIGHT! And it works. Brilliant!": {
+   "id": "black-has-sacrificed-knight",
+   "say": [
+    [
+     "And black has sacrificed",
+     1.05
+    ],
+    [
+     "THE KNIGHT!",
+     0.58
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "WHAT A SACRIFICE! And it works. Brilliant!": {
+   "id": "what-a-sacrifice",
+   "say": [
+    [
+     "What a sacrifice!",
+     0.8
+    ],
+    [
+     "And it works! Brilliant!",
+     1.05
+    ]
+   ]
+  },
+  "Ladies and gentlemen, let's begin! Let's see what you've got!": {
+   "id": "intro",
+   "say": [
+    [
+     "Ladies, and gentlemen!",
+     0.82
+    ],
+    [
+     "Let's begin!",
+     0.95
+    ],
+    [
+     "Let's see what you've got!",
+     1.05
+    ]
+   ]
+  }
+ },
+ "parts": {
+  "hanging-pawn": "That pawn is hanging, to",
+  "takes-a-pawn": "That takes a pawn.",
+  "hanging-knight": "That knight is hanging, to",
+  "takes-a-knight": "That takes a knight.",
+  "hanging-bishop": "That bishop is hanging, to",
+  "takes-a-bishop": "That takes a bishop.",
+  "hanging-rook": "That rook is hanging, to",
+  "takes-a-rook": "That takes a rook.",
+  "hanging-queen": "That queen is hanging, to",
+  "takes-a-queen": "That takes a queen.",
+  "it-allows": "It allows",
+  "was-better": "was better.",
+  "strongest-reply": "The strongest reply is",
+  "that-works": "That works.",
+  "first-choice": "is the first choice, but only just.",
+  "playable-but": "Playable, but",
+  "is-better": "is better.",
+  "does-not-work": "That does not work.",
+  "the-problem-is": "The problem is",
+  "try": "Try",
+  "check": "check!",
+  "mate": "checkmate!",
+  "castles-kingside": "castles kingside",
+  "castles-queenside": "castles queenside",
+  "to-queen": "and makes a queen",
+  "to-rook": "and makes a rook",
+  "to-bishop": "and makes a bishop",
+  "to-knight": "and makes a knight"
+ }
+}

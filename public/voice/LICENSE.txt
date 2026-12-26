@@ -1,0 +1,3 @@
+Coach voice recorded with Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M), voice "am_puck".
+Model licence: Apache License 2.0. https://www.apache.org/licenses/LICENSE-2.0
+The voice is synthetic and does not imitate a real person.

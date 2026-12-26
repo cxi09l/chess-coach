@@ -4,10 +4,10 @@ import { playLine, toSan, type Option, type Step } from "./analyse";
 import { BADGE } from "./badges";
 import Board, { pieceUrl } from "./Board";
 import { LEVELS, pickMove } from "./bot";
-import { tryComment } from "./coach";
+import { INTRO, tryComment } from "./coach";
 import type { Line } from "./engine";
 import { rate } from "./idea";
-import { moveSound } from "./sound";
+import { hush, moveSound, speak } from "./sound";
 import type { Arrow } from "./threats";
 import { useMoves } from "./useMoves";
 
@@ -100,6 +100,15 @@ export default function Play({ search, onReview, onExit }: Props) {
 
   const b = mineStep === null ? null : evals[mineStep.fen]?.at(0) ?? null;
   const verdict = mineStep !== null && b !== null ? rate(beforeMine, mineStep, evals[beforeMine] ?? NO_LINES, NO_MOVES, b) : null;
+  const said = verdict === null ? "" : tryComment(verdict, "YOU HAVE");
+  const spoken = useRef("");
+  useEffect(() => {
+    if (!coach || over || said === "" || mineStep === null || spoken.current === mineStep.fen) return;
+    spoken.current = mineStep.fen;
+    speak(said);
+  }, [said, coach, over, mineStep?.fen]);
+  useEffect(() => hush, []);
+
   const bestNow = myTurn ? evals[fen]?.at(0) ?? null : null;
   const bestSan = bestNow === null ? null : toSan(fen, bestNow.pv, 1).at(0) ?? null, bestStep = bestNow === null ? null : playLine(fen, bestNow.pv, 1).at(0) ?? null;
   const arrows: Arrow[] = hint && bestStep !== null ? [{ from: bestStep.from, to: bestStep.to, kind: "better" }] : [];
@@ -109,6 +118,7 @@ export default function Play({ search, onReview, onExit }: Props) {
   function start() {
     setSide(choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice);
     setSteps([]); setResigned(false); setHint(false); setAsking(false); setError(""); setStarted(true);
+    if (coach) speak(INTRO);
   }
   function takeBack() { setSteps(steps.slice(0, Math.max(0, mineAt))); setHint(false); setAsking(false); }
 
@@ -120,7 +130,7 @@ export default function Play({ search, onReview, onExit }: Props) {
         <div><h2>Your colour</h2><div className="sides">{CHOICES.map((c) => <button key={c.value} aria-pressed={choice === c.value} onClick={() => setChoice(c.value)}><span>{c.pieces.map((p) => <img key={p} alt="" src={pieceUrl(p)} />)}</span>{c.name}</button>)}</div></div>
         <div><label htmlFor="strength">Strength: {level.name}</label><input id="strength" type="range" min={0} max={LEVELS.length - 1} value={levelAt} aria-valuetext={level.name} onChange={(e) => setLevelAt(+e.target.value)} />
           <div className="ends"><span>Easier</span><span>{level.detail}</span><span>Harder</span></div></div>
-        <button className="switch" role="switch" aria-checked={coach} onClick={() => setCoach(!coach)}><span><b>Coach during the game</b><small>Rates each move as you play it, and gives hints</small></span><i /></button>
+        <button className="switch" role="switch" aria-checked={coach} onClick={() => setCoach(!coach)}><span><b>Coach during the game</b><small>Rates each move out loud, and gives hints</small></span><i /></button>
         <button className="btn p" onClick={start}>Start game</button>
       </div></section>
     </main>
@@ -138,9 +148,9 @@ export default function Play({ search, onReview, onExit }: Props) {
       <section className="panel"><div className="col game">
         {end !== null ? <div><h1>{end.title}</h1><p className="lead">{end.detail}</p></div> : (
           <div className="coach" aria-live="polite">
-            {!coach ? <p>The coach is quiet. You get the full review after the game.</p> : mineStep === null ? <p>{myTurn ? "Your move. Start when you are ready." : "Stockfish starts."}</p> :
+            {!coach ? <p>The coach is quiet. You get the full review after the game.</p> : mineStep === null ? <p>{INTRO}</p> :
               verdict === null ? <div className="skeleton" aria-label="Checking your move"><i /><i /></div> :
-                <p><span className="badge" style={{ background, color }}>{symbol}</span> <b>{mineStep.san}</b> {tryComment(verdict, "YOU HAVE")}</p>}
+                <p><span className="badge" style={{ background, color }}>{symbol}</span> <b>{mineStep.san}</b> {said}</p>}
             {hint && <p className="hinted">{bestSan === null ? "Looking for the best move." : `Hint: ${bestSan} is the best move here.`}</p>}
           </div>
         )}

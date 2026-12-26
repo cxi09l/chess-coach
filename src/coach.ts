@@ -13,6 +13,8 @@ const OPEN: Record<Rating, string[]> = {
   blunder: ["Nooo! Blunder!", "Oh no. Oh no, no, no."],
 };
 
+export const INTRO = "Ladies and gentlemen, let's begin! Let's see what you've got!";
+
 const SHOUT: Record<string, string> = { rook: "ROOOOOK", queen: "QUEEEEEN", bishop: "BISHOOOOP", knight: "KNIIIIIGHT" };
 /** `who` is a full subject with its verb, such as "YOU HAVE" or "BLACK HAS". */
 export const shout = (who: string, piece: string | null): string =>

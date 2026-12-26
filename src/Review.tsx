@@ -4,12 +4,12 @@ import { candidates, winChance, type Option, type Position, type Rating, type Re
 import { BADGE, RATINGS } from "./badges";
 import Board from "./Board";
 import type { Opening } from "./book";
-import { advise, comment, optionTag, showEval, tryComment } from "./coach";
+import { advise, comment, INTRO, optionTag, showEval, tryComment } from "./coach";
 import { playOut } from "./ending";
 import type { Line } from "./engine";
 import { allBrilliant, brilliantMoves, explain, outcome, rate, sacrifices } from "./idea";
 import { fromReview, type Puzzle } from "./puzzles";
-import { hush, moveSound, speak } from "./sound";
+import { hush, moveSound, quiet, speak } from "./sound";
 import { arrowsFor, loosePieces, type Arrow } from "./threats";
 import { useMoves } from "./useMoves";
 import { branch, previousFen, tryMove, variationFen, walk, type Variation } from "./variation";
@@ -135,12 +135,13 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const tryMover: Side = before !== null && before.split(" ")[1] === "b" ? "b" : "w";
   const said = verdict === null ? "" : tryComment(verdict, tryMover === side ? "YOU HAVE" : tryMover === "w" ? "WHITE HAS" : "BLACK HAS");
   const spoken = useRef("");
+  useEffect(() => { speak(INTRO); }, []);
   useEffect(() => {
     if (line === null) { spoken.current = ""; return; }
     const brilliantNow = verdict?.rating === "brilliant";
     if (said === "" || spoken.current === fen || !voice || !(brilliantNow || (line.key === "mine" && line.at === line.steps.length))) return;
     spoken.current = fen;
-    speak(said, brilliantNow);
+    speak(said);
   }, [fen, said, voice, line]);
 
   const arrows = useMemo((): Arrow[] => {
@@ -159,7 +160,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   function go(n: number, sound: boolean = true) {
     const p = Math.max(0, Math.min(moves.length, n)), m = p > 0 ? moves.at(p - 1) ?? null : null;
     clear(); setPly(p); setLine(null);
-    if (m !== null && sound) { moveSound(m.san); if (voice) speak(comment(m), m.rating === "brilliant"); }
+    if (m !== null && sound) { moveSound(m.san); if (voice) speak(comment(m)); }
   }
   function jump(n: number, sound: boolean = true) { setPlaying(false); go(n, sound); }
   function show(v: Variation) {
@@ -210,9 +211,10 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
       return () => clearTimeout(ahead);
     }
     if (ply >= moves.length) { setPlaying(false); return; }
-    const wait = voice && played !== null ? 1200 + comment(played).length * 65 : 1500;
-    const t = setTimeout(() => go(ply + 1), ply === 0 ? 300 : wait);
-    return () => clearTimeout(t);
+    let live = true;
+    const least = new Promise<null>((done) => { setTimeout(() => done(null), ply === 0 ? 300 : 1200); });
+    void Promise.all([least, quiet()]).then(() => { if (live) go(ply + 1); });
+    return () => { live = false; };
   }, [playing, ply, voice, line]);
 
   useEffect(() => {
@@ -324,6 +326,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
               </div>
             )}
             <div className="talk" ref={list}>
+              {ply === 0 && line === null && <p className="intro-line">{INTRO}</p>}
               {moves.map((m) => (
                 <div key={m.ply} className={`said${m.ply === ply ? " on" : ""}`}>
                   <button onClick={() => jump(m.ply)}><strong>{m.label}</strong><Badge rating={m.rating} /><span>{comment(m)}{missedAt.has(m.ply) && <em className="missed"><Badge rating="brilliant" /> Missed: {missedAt.get(m.ply)}</em>}</span></button>
@@ -362,7 +365,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
         {panel === "brilliant" && finder}{panel === "checkmate" && checkmate}
         <div className="row">
           <button className="btn s" aria-label="Previous move" onClick={() => by(-1)}>‹</button>
-          <button className="btn p play" onClick={() => { if (playing) { setPlaying(false); hush(); } else { if (line === null) { if (ply >= moves.length) go(0); } else if (line.at >= line.steps.length) setLine({ ...line, at: 1 }); setPlaying(true); } }}>{playing ? "Pause" : "Play"}</button>
+          <button className="btn p play" onClick={() => { if (playing) { setPlaying(false); hush(); } else { if (line === null) { if (ply >= moves.length) go(0); if (voice && (ply === 0 || ply >= moves.length)) speak(INTRO); } else if (line.at >= line.steps.length) setLine({ ...line, at: 1 }); setPlaying(true); } }}>{playing ? "Pause" : "Play"}</button>
           <button className="btn s" aria-label="Next move" onClick={() => by(1)}>›</button>
         </div>
         <Graph chances={chances} moves={moves} ply={ply} onGo={(n) => jump(n, false)} />
