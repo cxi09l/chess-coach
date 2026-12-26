@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { tryComment } from "../src/coach";
+import { speakable, tryComment } from "../src/coach";
 import { expect, it } from "vitest";
 import { playLine, type Option } from "../src/analyse";
 import { allBrilliant, brilliantMoves, explain, isBrilliant, outcome, rate, sacrifices } from "../src/idea";
@@ -65,6 +65,14 @@ it("rates a brilliant move as brilliant when it is tried on the board", () => {
   const reply = { cp: 230, mate: null, pv: ["c6e5"] };
   const tried = rate(legal, playLine(legal, ["f3e5"])[0], [best, quiet], [], reply);
   expect(tried?.rating).toBe("brilliant");
-  expect(tried === null ? "" : tryComment(tried)).toContain("Brilliant!");
+  expect(tried === null ? "" : tryComment(tried, "YOU HAVE")).toContain("AND YOU HAVE SACRIFICED THE QUEEEEEN! And it works. Brilliant!");
   expect(rate(legal, playLine(legal, ["d2d3"])[0], [best, quiet], [], { ...reply, cp: 100 })?.rating).toBe("mistake");
+});
+it("shouts about the rook in the game that asked for it", () => {
+  const fen = "r1b1k2r/1pp2pp1/3b1n2/pN5p/8/2N1PB1P/PPP2PP1/2KR3R w kq - 0 16";
+  const best = { cp: 660, mate: null, pv: ["d1d6", "c7d6", "b5c7", "e8e7", "c7a8", "c8d7", "a8b6", "d7c6"] };
+  const v = rate(fen, playLine(fen, ["d1d6"])[0], [best], [], { cp: 650, mate: null, pv: ["c7d6"] });
+  const text = v === null ? "" : tryComment(v, "YOU HAVE");
+  expect(text).toBe("AND YOU HAVE SACRIFICED THE ROOOOOK! And it works. Brilliant! The strongest reply is cxd6.");
+  expect(speakable(text)).toContain("SACRIFICED THE rook!");
 });

@@ -140,7 +140,7 @@ export default function Play({ search, onReview, onExit }: Props) {
           <div className="coach" aria-live="polite">
             {!coach ? <p>The coach is quiet. You get the full review after the game.</p> : mineStep === null ? <p>{myTurn ? "Your move. Start when you are ready." : "Stockfish starts."}</p> :
               verdict === null ? <div className="skeleton" aria-label="Checking your move"><i /><i /></div> :
-                <p><span className="badge" style={{ background, color }}>{symbol}</span> <b>{mineStep.san}</b> {tryComment(verdict)}</p>}
+                <p><span className="badge" style={{ background, color }}>{symbol}</span> <b>{mineStep.san}</b> {tryComment(verdict, "YOU HAVE")}</p>}
             {hint && <p className="hinted">{bestSan === null ? "Looking for the best move." : `Hint: ${bestSan} is the best move here.`}</p>}
           </div>
         )}

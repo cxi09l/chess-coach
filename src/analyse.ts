@@ -11,6 +11,8 @@ export interface Reviewed {
   best: string; bestLine: string[]; replyLine: string[];
   hung: string | null; missedCapture: string | null;
   before: string; options: Option[]; reply: Step[];
+  /** The piece a brilliant move gives up. */
+  sacrificed: string | null;
 }
 export interface Position { fen: string; lines: Line[] }
 
@@ -98,6 +100,9 @@ export function offer(m: Move, reply: Move | null): Loss | null {
   return fresh.map(([, l]) => l).sort((a, b) => b.points - a.points).at(0) ?? null;
 }
 
+export const sacrificedPiece = (m: Move, reply: Move | null): string | null =>
+  offer(m, reply)?.piece ?? (reply?.captured ? NAME[reply.captured] : null);
+
 export function candidates(fen: string, lines: Line[], played: string | null): Option[] {
   const s = fen.split(" ")[1] === "w" ? 1 : -1;
   const top = lines.at(0) ?? null;
@@ -108,7 +113,7 @@ export function candidates(fen: string, lines: Line[], played: string | null): O
   }));
 }
 
-export interface Verdict { cp: number; mate: number | null; loss: number; rating: Rating; best: string | null; reply: string | null }
+export interface Verdict { cp: number; mate: number | null; loss: number; rating: Rating; best: string | null; reply: string | null; sacrificed: string | null }
 
 /** Rates a move the visitor tries out, on the same scale as the game. */
 export function judge(fen: string, step: Step, before: Line, after: Line): Verdict {
@@ -116,7 +121,7 @@ export function judge(fen: string, step: Step, before: Line, after: Line): Verdi
   const best = firstMove(fen, before.pv)?.san ?? null;
   const loss = best === step.san ? 0 : Math.max(0, (winChance(before.cp) - winChance(after.cp)) * s);
   const rating = best === step.san ? "best" : loss < 2 ? "excellent" : loss < 5 ? "good" : loss < 10 ? "inaccuracy" : loss < 20 ? "mistake" : "blunder";
-  return { cp: after.cp, mate: after.mate, loss, rating, best, reply: firstMove(step.fen, after.pv)?.san ?? null };
+  return { cp: after.cp, mate: after.mate, loss, rating, best, reply: firstMove(step.fen, after.pv)?.san ?? null, sacrificed: null };
 }
 
 export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[] {
@@ -153,6 +158,7 @@ export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[
       fen: m.after, cp: next.cp, mate: next.mate, loss, rating,
       best: bestMove?.san ?? "", bestLine: toSan(m.before, top.pv), replyLine: toSan(m.after, next.pv),
       before: m.before, reply: playLine(m.after, next.pv),
+      sacrificed: rating === "brilliant" ? sacrificedPiece(m, reply) : null,
       options: candidates(m.before, pos[i].lines, m.lan),
       hung: loss >= 10 && reply?.captured && net <= -1 ? NAME[reply.captured] : null,
       missedCapture: loss >= 10 && bestMove?.captured && !isBest ? NAME[bestMove.captured] : null,

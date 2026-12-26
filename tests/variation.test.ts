@@ -28,7 +28,7 @@ it("suggests what should have been played", () => {
   const f3 = play(START, "f3"), before = { cp: 30, mate: null, pv: ["e2e4"] };
   const v = judge(START, f3, before, { cp: -400, mate: null, pv: ["e7e5"] });
   expect(v.rating).toBe("blunder");
-  expect(tryComment(v)).toBe("That does not work. The problem is e5. Try e4.");
+  expect(tryComment(v, "YOU HAVE")).toBe("That does not work. The problem is e5. Try e4.");
   expect(judge(START, e4, before, { cp: 30, mate: null, pv: ["e7e5"] }).rating).toBe("best");
 });
 it("measures loss from the side of the player to move", () => {

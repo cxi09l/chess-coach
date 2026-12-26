@@ -13,7 +13,13 @@ const OPEN: Record<Rating, string[]> = {
   blunder: ["Nooo! Blunder!", "Oh no. Oh no, no, no."],
 };
 
+const SHOUT: Record<string, string> = { rook: "ROOOOOK", queen: "QUEEEEEN", bishop: "BISHOOOOP", knight: "KNIIIIIGHT" };
+/** `who` is a full subject with its verb, such as "YOU HAVE" or "BLACK HAS". */
+export const shout = (who: string, piece: string | null): string =>
+  piece === null ? "WHAT A SACRIFICE! And it works. Brilliant!" : `AND ${who} SACRIFICED THE ${SHOUT[piece] ?? piece.toUpperCase()}! And it works. Brilliant!`;
+
 export function comment(m: Reviewed): string {
+  if (m.rating === "brilliant") return shout(m.color === "w" ? "WHITE HAS" : "BLACK HAS", m.sacrificed);
   const list = OPEN[m.rating], parts = [list[m.ply % list.length]];
   if (m.loss >= 5 && m.rating !== "book") {
     if (m.hung) parts.push(`That ${m.hung} is hanging to ${m.replyLine[0]}.`);
@@ -28,15 +34,16 @@ const PIECE: Record<string, string> = { N: "knight", B: "bishop", R: "rook", Q: 
 export const speakable = (t: string) =>
   t.replace(/O-O-O/g, "castles queenside").replace(/O-O/g, "castles kingside")
     .replace(/\b([NBRQK])([a-h1-8]?)(x?)([a-h][1-8])/g, (_, p, d, x, q) => `${PIECE[p]} ${d ? d + " " : ""}${x ? "takes " : ""}${q}`)
-    .replace(/\b([a-h])x([a-h][1-8])/g, "$1 takes $2").replace(/\+/g, " check").replace(/#/g, " checkmate").replace(/Nooo/, "No");
+    .replace(/\b([a-h])x([a-h][1-8])/g, "$1 takes $2").replace(/\+/g, " check").replace(/#/g, " checkmate").replace(/Nooo/, "No")
+    .replace(/RO+K\b/, "rook").replace(/QUE+N\b/, "queen").replace(/BISHO+P\b/, "bishop").replace(/KNI+GHT\b/, "knight");
 
 export const showEval = (cp: number, mate: number | null): string =>
   mate !== null ? (mate ? `Mate in ${Math.abs(mate)}` : "Checkmate") : `${cp > 0 ? "+" : ""}${(cp / 100).toFixed(1)}`;
 
-export function tryComment(v: Verdict): string {
+export function tryComment(v: Verdict, who: string): string {
   if (v.mate === 0) return "Checkmate!";
   if (v.reply === null) return "That ends the game in a draw.";
-  if (v.rating === "brilliant") return `Brilliant! It leaves a piece to take, and it still works. The strongest reply is ${v.reply}.`;
+  if (v.rating === "brilliant") return `${shout(who, v.sacrificed)} The strongest reply is ${v.reply}.`;
   if (v.best === null || v.rating === "best") return `Best move here. The strongest reply is ${v.reply}.`;
   if (v.loss < 5) return `That works. ${v.best} is the first choice, but only just.`;
   if (v.loss < 10) return `Playable, but ${v.best} is better.`;

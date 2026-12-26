@@ -1,5 +1,5 @@
 import { Chess, type Move } from "chess.js";
-import { candidates, gain, isSacrifice, judge, NAME, offer, VALUE, winChance, type Option, type Step, type Verdict } from "./analyse";
+import { candidates, gain, isSacrifice, judge, NAME, offer, sacrificedPiece, VALUE, winChance, type Option, type Step, type Verdict } from "./analyse";
 import { showEval } from "./coach";
 import type { Line } from "./engine";
 import { loosePieces } from "./threats";
@@ -67,7 +67,9 @@ export function rate(fen: string, step: Step, lines: Line[], found: Option[], af
   const before = lines.at(0) ?? null;
   if (before === null) return null;
   const verdict = judge(fen, step, before, after), brilliant = allBrilliant(fen, lines, found).find((o) => o.san === step.san) ?? null;
-  return brilliant === null ? verdict : { ...verdict, rating: "brilliant", loss: brilliant.loss };
+  if (brilliant === null) return verdict;
+  const [move, reply = null] = replay(fen, brilliant.steps);
+  return { ...verdict, rating: "brilliant", loss: brilliant.loss, sacrificed: sacrificedPiece(move, reply) };
 }
 
 /** Enemy pieces the moved piece could take next with profit. */

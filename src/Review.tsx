@@ -132,6 +132,17 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const missedAt = new Map(missedBrilliant.map((b) => [b.move.ply, b.san]));
   const cp = here?.cp ?? parent?.cp ?? 0;
 
+  const tryMover: Side = before !== null && before.split(" ")[1] === "b" ? "b" : "w";
+  const said = verdict === null ? "" : tryComment(verdict, tryMover === side ? "YOU HAVE" : tryMover === "w" ? "WHITE HAS" : "BLACK HAS");
+  const spoken = useRef("");
+  useEffect(() => {
+    if (line === null) { spoken.current = ""; return; }
+    const brilliantNow = verdict?.rating === "brilliant";
+    if (said === "" || spoken.current === fen || !voice || !(brilliantNow || (line.key === "mine" && line.at === line.steps.length))) return;
+    spoken.current = fen;
+    speak(said, brilliantNow);
+  }, [fen, said, voice, line]);
+
   const arrows = useMemo((): Arrow[] => {
     if (!threats) return [];
     if (line === null) return played === null ? [] : arrowsFor(played);
@@ -148,7 +159,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   function go(n: number, sound: boolean = true) {
     const p = Math.max(0, Math.min(moves.length, n)), m = p > 0 ? moves.at(p - 1) ?? null : null;
     clear(); setPly(p); setLine(null);
-    if (m !== null && sound) { moveSound(m.san); if (voice) speak(comment(m)); }
+    if (m !== null && sound) { moveSound(m.san); if (voice) speak(comment(m), m.rating === "brilliant"); }
   }
   function jump(n: number, sound: boolean = true) { setPlaying(false); go(n, sound); }
   function show(v: Variation) {
@@ -308,7 +319,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
                 <div className="row"><h2>{line.key === "mine" ? "Your variation" : line.key === "checkmate" ? "Way to checkmate" : "Engine line"}</h2><button className="btn" onClick={leave}>Back to the game</button></div>
                 <div className="chips">{line.steps.map((s, i) => <button key={i} className={i === line.at - 1 ? "on" : ""} onClick={() => show({ ...line, at: i + 1 })}>{s.san}</button>)}</div>
                 {failed !== null && failed.fen === missing ? <p className="err" role="alert">{failed.message}</p> : verdict === null ? skeleton :
-                  <><p className="verdict"><Badge rating={verdict.rating} /> <strong>{step.san}</strong> {tryComment(verdict)}</p>{before !== null && facts(explain(before, tried, verdict.loss < 2), outcome(before, tried, verdict.cp, verdict.mate))}{better}</>}
+                  <><p className="verdict"><Badge rating={verdict.rating} /> <strong>{step.san}</strong> {said}</p>{before !== null && facts(explain(before, tried, verdict.loss < 2), outcome(before, tried, verdict.cp, verdict.mate))}{better}</>}
                 {next.length > 0 && <><h2>Best replies</h2>{next.map((o, i) => optionRow(o, fen, `n${i}`, () => show(branch(line, line.start, o.steps, line.key))))}</>}
               </div>
             )}

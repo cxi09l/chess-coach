@@ -18,13 +18,13 @@ export async function moveSound(san: string) {
   } catch { /* sound is optional */ }
 }
 /** Placeholder voice. See CLAUDE.md for the plan to swap in a neural voice. */
-export function speak(text: string) {
+export function speak(text: string, excited: boolean = false) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(speakable(text));
   const v = speechSynthesis.getVoices().filter((x) => x.lang.startsWith("en"));
   u.voice = v.find((x) => /natural|premium|enhanced|neural/i.test(x.name)) ?? v.find((x) => /google/i.test(x.name)) ?? null;
-  u.lang = "en-US"; u.rate = 1.1;
+  u.lang = "en-US"; u.rate = excited ? 0.95 : 1.1; u.pitch = excited ? 1.35 : 1;
   speechSynthesis.speak(u);
 }
 export const hush = () => "speechSynthesis" in window && speechSynthesis.cancel();
