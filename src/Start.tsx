@@ -6,7 +6,7 @@ import Dropdown, { type Choice } from "./Dropdown";
 import { fetchGames, olderThan, type GamePage, type Listed, type Site } from "./games";
 import type { Line } from "./engine";
 import { SAMPLE } from "./sample";
-import { loadPlayer, savePlayer } from "./store";
+import { lastUser, loadPlayer, rememberUser, savePlayer } from "./store";
 import { loadScans, matches, saveScans, scanGame, type Filter, type Scan } from "./scan";
 
 type Side = "w" | "b";
@@ -43,10 +43,10 @@ export function preview(pgn: string): Preview | null {
 }
 
 export default function Start({ savedPgn, level, onLevel, progress, error, dueCount, scan, onRun, onStop, onLearn, onPlay }: Props) {
-  const [tab, setTab] = useState<Tab>(memory.games === null && savedPgn ? "paste" : "mine");
+  const [tab, setTab] = useState<Tab>(memory.games === null && savedPgn && lastUser().user === "" ? "paste" : "mine");
   const [text, setText] = useState(savedPgn);
-  const [site, setSite] = useState(memory.site);
-  const [user, setUser] = useState(memory.user);
+  const [site, setSite] = useState(() => (memory.user ? memory.site : lastUser().site));
+  const [user, setUser] = useState(() => memory.user || lastUser().user);
   const [games, setGames] = useState(memory.games);
   const [older, setOlder] = useState<GamePage["older"]>(() => memory.older);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -98,6 +98,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
       if (!live || p === null || p.games.length === 0 || memory.games !== null) return;
       const next = () => olderThan(p.site, p.user, new Set(p.games.map((g) => g.id)));
       memory = { ...p, older: next, picked: 0 };
+      rememberUser({ site: p.site, user: p.user });
       setSite(p.site); setUser(p.user); setGames(p.games); setOlder(() => next); setSavedFor(`${p.site} ${p.user}`);
     });
     return () => { live = false; };
@@ -105,7 +106,7 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
   const same = games !== null && savedFor === `${site} ${user}`;
 
   async function find(e: FormEvent) {
-    e.preventDefault(); setImportError(""); setLoading(true);
+    e.preventDefault(); setImportError(""); setLoading(true); rememberUser({ site, user });
     const kept = same && games !== null ? games : [];
     if (!same) setGames(null);
     try {

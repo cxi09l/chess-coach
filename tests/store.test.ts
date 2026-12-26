@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { olderThan } from "../src/games";
-import { loadPlayer, loadResult, resultKey } from "../src/store";
+import { lastUser, loadPlayer, loadResult, rememberUser, resultKey } from "../src/store";
 afterEach(() => vi.unstubAllGlobals());
 
 it("keeps different searches of one position apart", () => {
@@ -11,6 +11,15 @@ it("keeps different searches of one position apart", () => {
 it("works when the browser has no storage", async () => {
   expect(await loadResult("x")).toBeNull();
   expect(await loadPlayer()).toBeNull();
+});
+it("remembers the last username", () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v) });
+  expect(lastUser()).toEqual({ site: "chesscom", user: "" });
+  rememberUser({ site: "lichess", user: "smsinx" });
+  expect(lastUser()).toEqual({ site: "lichess", user: "smsinx" });
+  saved.set("last-user", "{broken");
+  expect(lastUser().user).toBe("");
 });
 it("skips pages that are already saved", async () => {
   const game = (n: number) => ({ rules: "chess", url: `g${n}`, pgn: "1. e4", end_time: n, time_class: "blitz", white: { username: "me" }, black: { username: "x" } });

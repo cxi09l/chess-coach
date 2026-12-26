@@ -69,3 +69,16 @@ export async function savePlayer(p: SavedPlayer): Promise<null> {
   await attempt((db) => done(db.transaction("players", "readwrite").objectStore("players").put(p, "last")));
   return null;
 }
+
+export interface LastUser { site: Site; user: string }
+/** Kept apart from the games so the name is there on the first paint. */
+export function lastUser(): LastUser {
+  const none: LastUser = { site: "chesscom", user: "" };
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem("last-user") ?? "null");
+    return isRecord(v) && typeof v["user"] === "string" && (v["site"] === "chesscom" || v["site"] === "lichess") ? { site: v["site"], user: v["user"] } : none;
+  } catch { return none; }
+}
+export function rememberUser(last: LastUser) {
+  try { localStorage.setItem("last-user", JSON.stringify(last)); } catch { /* private mode */ }
+}
