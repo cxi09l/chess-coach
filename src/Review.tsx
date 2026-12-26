@@ -5,6 +5,7 @@ import { BADGE, RATINGS } from "./badges";
 import Board, { pieceUrl } from "./Board";
 import type { Opening } from "./book";
 import { advise, comment, optionTag, showEval, tryComment } from "./coach";
+import { playOut } from "./ending";
 import type { Line } from "./engine";
 import { brilliantMoves, explain, isBrilliant, outcome, sacrifices } from "./idea";
 import { fromReview, type Puzzle } from "./puzzles";
@@ -63,6 +64,9 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const [playing, setPlaying] = useState(false);
   const [evals, setEvals] = useState<Evals>(() => Object.fromEntries(res.positions.map((p) => [p.fen, p.lines])));
   const [found, setFound] = useState<Record<string, Option[]>>({});
+  const [panel, setPanel] = useState<"brilliant" | "checkmate" | null>(null);
+  const [ending, setEnding] = useState<{ plies: number } | { note: string } | null>(null);
+  const endingRun = useRef(0);
   const [finderError, setFinderError] = useState("");
   const [failed, setFailed] = useState<{ fen: string; message: string } | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -91,9 +95,12 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   }, [missing]);
 
   const from = line === null ? played?.before ?? fen : before ?? fen;
+  const toMove: Side = fen.split(" ")[1] === "w" ? "w" : "b";
+  // The position where the chosen side decides: now, or just before the move on the board.
+  const spot = toMove === side ? fen : from;
   const foundAt = (f: string): Option[] | null => found[f] ?? null;
   const unchecked = moves.filter((m) => m.color === side && foundAt(m.before) === null);
-  const target = missing !== null ? null : [fen, from, ...unchecked.map((m) => m.before)].find((f) => foundAt(f) === null) ?? null;
+  const target = missing !== null ? null : [spot, from, fen, ...unchecked.map((m) => m.before)].find((f) => foundAt(f) === null) ?? null;
   const targetWanted = useRef<string | null>(null);
   targetWanted.current = target;
   useEffect(() => {
@@ -135,7 +142,8 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   }, [threats, line, played, evals, found]);
   const rings = useMemo(() => (threats && (played !== null || line !== null) ? loosePieces(fen) : []), [threats, played, line, fen]);
 
-  function clear() { setPick(""); setPromotion([]); hush(); }
+  function stopEnding() { endingRun.current++; setEnding(null); }
+  function clear() { setPick(""); setPromotion([]); hush(); stopEnding(); }
   function go(n: number, sound: boolean = true) {
     const p = Math.max(0, Math.min(moves.length, n)), m = p > 0 ? moves.at(p - 1) ?? null : null;
     clear(); setPly(p); setLine(null);
@@ -180,19 +188,28 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
     const press = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); keys.current(e.key === "ArrowRight" ? 1 : -1); }
-      if (e.key === "Escape") leave();
+      if (e.key === "Escape") { setPanel(null); leave(); }
     };
     window.addEventListener("keydown", press);
-    return () => { window.removeEventListener("keydown", press); hush(); };
+    return () => { window.removeEventListener("keydown", press); hush(); endingRun.current++; };
   }, []);
 
   useEffect(() => {
     if (!playing) return;
+    if (line !== null) {
+      if (line.at >= line.steps.length) { setPlaying(false); return; }
+      const ahead = setTimeout(() => {
+        const s = line.steps.at(line.at) ?? null;
+        setLine({ ...line, at: line.at + 1 });
+        if (s !== null) moveSound(s.san);
+      }, 1100);
+      return () => clearTimeout(ahead);
+    }
     if (ply >= moves.length) { setPlaying(false); return; }
     const wait = voice && played !== null ? 1200 + comment(played).length * 65 : 1500;
     const t = setTimeout(() => go(ply + 1), ply === 0 ? 300 : wait);
     return () => clearTimeout(t);
-  }, [playing, ply, voice]);
+  }, [playing, ply, voice, line]);
 
   useEffect(() => {
     const box = list.current, on = box?.querySelector(".said.on") ?? null;
@@ -220,17 +237,50 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
       <small>{suggest.steps.map((s) => s.san).join(" ")}</small>
     </div>
   );
-  const turn = fen.split(" ")[1] === "w" ? "White" : "Black";
-  const nowBrilliant = foundAt(fen)?.at(0) ?? null, nowBest = candidates(fen, linesAt(fen) ?? [], null).at(0) ?? null;
-  const finder = legal.length > 0 && (
-    <div className="finder" aria-live="polite">
-      <h2>Brilliant move for {turn} now</h2>
-      {finderError ? <p className="err" role="alert">{finderError}</p> : foundAt(fen) === null ? skeleton : nowBrilliant === null ?
-        <p className="mut">No sound sacrifice here.{nowBest !== null && <> The best move is <button className="inline" onClick={() => show(branch(line, fen, nowBest.steps, "engine"))}>{nowBest.san}</button>.</>}</p> :
+  const spotFound = foundAt(spot), spotBrilliant = spotFound?.find((o) => spot === fen || o.san !== current) ?? null;
+  const spotBest = candidates(spot, linesAt(spot) ?? [], null).at(0) ?? null;
+  const spotOver = spot === fen && legal.length === 0;
+  const playSpot = (o: Option) => (spot === fen ? show(branch(line, fen, o.steps, "engine")) : insteadLine(o));
+  const finder = (
+    <div className="finder" id="finder" role="region" aria-label="Brilliant move" aria-live="polite">
+      <div className="row"><h2>{spot === fen ? `${side === toMove ? "Your move" : "The move"} after ${current ?? "the start"}` : `Instead of ${line === null ? played?.label ?? "" : current ?? ""}`}</h2><button className="mut" onClick={() => setPanel(null)}>Close</button></div>
+      {spotOver ? <p>The game is over here.</p> : finderError ? <p className="err" role="alert">{finderError}</p> : spotFound === null ? skeleton : spotBrilliant === null ?
+        <><p><strong>No brilliant move here.</strong> No sacrifice works in this position.</p>
+          {spotBest !== null && <p>{spotBest.san === current && spot !== fen ? <>You played the best move, {spotBest.san}.</> : <>The best move is <button className="inline" onClick={() => playSpot(spotBest)}>{spotBest.san}</button>.</>}</p>}</> :
         <div className="better">
-          <div className="row"><span>Play</span><b>{nowBrilliant.san}</b><Badge rating="brilliant" /><button onClick={() => show(branch(line, fen, nowBrilliant.steps, "engine"))}>Show me</button></div>
-          {facts(explain(fen, nowBrilliant.steps, true), outcome(fen, nowBrilliant.steps, nowBrilliant.cp, nowBrilliant.mate))}
+          <div className="row"><span>Play</span><b>{spotBrilliant.san}</b><Badge rating="brilliant" /><button onClick={() => playSpot(spotBrilliant)}>Show me</button></div>
+          {facts(explain(spot, spotBrilliant.steps, true), outcome(spot, spotBrilliant.steps, spotBrilliant.cp, spotBrilliant.mate))}
         </div>}
+    </div>
+  );
+  const winner = cp > 0 ? "White" : "Black";
+  const mateNow = here?.mate ?? null, decided = mateNow !== null || Math.abs(cp) >= 300;
+  async function showEnding() {
+    const run = ++endingRun.current, wantedRun = () => run === endingRun.current;
+    setEnding({ plies: 0 });
+    const search = async (f: string): Promise<Line[]> => {
+      const known = linesAt(f);
+      if (known !== null) return known;
+      const lines = await evaluate(f, [], wantedRun);
+      if (lines.length) setEvals((old) => ({ ...old, [f]: lines }));
+      return lines;
+    };
+    try {
+      const end = await playOut(fen, search, wantedRun, (plies) => { if (wantedRun()) setEnding({ plies }); });
+      if (end === null || !wantedRun()) return;
+      if (end.result !== "checkmate") return setEnding({ note: end.result === "draw" ? "With best play this ends in a draw, not checkmate." : "No checkmate found, even after 60 moves each." });
+      setPanel(null); show(branch(line, fen, end.steps, "checkmate")); setPlaying(true);
+    } catch (e) { if (wantedRun()) setEnding({ note: e instanceof Error ? e.message : "The engine stopped." }); }
+  }
+  const checkmate = (
+    <div className="finder" id="checkmate" role="region" aria-label="Way to checkmate" aria-live="polite">
+      <div className="row"><h2>Way to checkmate from here</h2><button className="mut" onClick={() => { stopEnding(); setPanel(null); }}>Close</button></div>
+      {legal.length === 0 ? <p>The game is over here.</p> : here === null ? skeleton : !decided ? <p><strong>No checkmate is close.</strong> Neither side is winning by enough yet ({showEval(cp, null)}).</p> : <>
+        <p>{mateNow !== null ? <><strong>{winner} can force checkmate in {Math.abs(mateNow)}.</strong> The other side cannot stop it.</> : <><strong>{winner} is winning ({showEval(cp, null)}), but checkmate is not forced yet.</strong> This shows one way it can end when both sides play the engine's best moves.</>}</p>
+        {ending !== null && "note" in ending ? <p>{ending.note}</p> : ending !== null ?
+          <div className="row"><span>Finding the moves: {Math.ceil(ending.plies / 2)} so far</span><button className="btn" onClick={stopEnding}>Stop</button></div> :
+          <button className="btn p" onClick={() => { void showEnding(); }}>Show the moves</button>}
+      </>}
     </div>
   );
   const tried = step === null ? [] : [step, ...(next.at(0)?.steps ?? [])];
@@ -257,7 +307,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
           <section className="middle">
             {line !== null && step !== null && (
               <div className="try" aria-live="polite">
-                <div className="row"><h2>{line.key === "mine" ? "Your variation" : "Engine line"}</h2><button className="btn" onClick={leave}>Back to the game</button></div>
+                <div className="row"><h2>{line.key === "mine" ? "Your variation" : line.key === "checkmate" ? "Way to checkmate" : "Engine line"}</h2><button className="btn" onClick={leave}>Back to the game</button></div>
                 <div className="chips">{line.steps.map((s, i) => <button key={i} className={i === line.at - 1 ? "on" : ""} onClick={() => show({ ...line, at: i + 1 })}>{s.san}</button>)}</div>
                 {failed !== null && failed.fen === missing ? <p className="err" role="alert">{failed.message}</p> : verdict === null ? skeleton :
                   <><p className="verdict"><Badge rating={verdict.rating} /> <strong>{step.san}</strong> {tryComment(verdict)}</p>{before !== null && facts(explain(before, tried, verdict.loss < 2), outcome(before, tried, verdict.cp, verdict.mate))}{better}</>}
@@ -274,7 +324,6 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
             </div>
           </section>
           <section className="right">
-            {finder}
             {line === null && played !== null && <>
               <h2>Other choices for {played.label}</h2>
               {played.options.map((o, i) => optionRow(o, `o${i}`, () => insteadLine(o)))}
@@ -302,13 +351,14 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
         </div>
       </div>
       <div className="player">
+        {panel === "brilliant" && finder}{panel === "checkmate" && checkmate}
         <div className="row">
           <button className="btn s" aria-label="Previous move" onClick={() => by(-1)}>‹</button>
-          <button className="btn p play" onClick={() => { if (playing) { setPlaying(false); hush(); } else { if (line !== null) leave(); if (ply >= moves.length) go(0); setPlaying(true); } }}>{playing ? "Pause" : "Play"}</button>
+          <button className="btn p play" onClick={() => { if (playing) { setPlaying(false); hush(); } else { if (line === null) { if (ply >= moves.length) go(0); } else if (line.at >= line.steps.length) setLine({ ...line, at: 1 }); setPlaying(true); } }}>{playing ? "Pause" : "Play"}</button>
           <button className="btn s" aria-label="Next move" onClick={() => by(1)}>›</button>
         </div>
         <Graph chances={chances} moves={moves} ply={ply} onGo={(n) => jump(n, false)} />
-        <div className="row"><strong className="eval">{here === null ? "" : showEval(here.cp, here.mate)}</strong><button className="btn" onClick={() => { setVoice(!voice); hush(); }}>{voice ? "Voice on" : "Voice off"}</button><button className="btn" onClick={onNew}>New game</button></div>
+        <div className="row"><strong className="eval">{here === null ? "" : showEval(here.cp, here.mate)}</strong><button className="btn ask" aria-expanded={panel === "brilliant"} onClick={() => { stopEnding(); setPanel(panel === "brilliant" ? null : "brilliant"); }}>Brilliant move?{spotBrilliant !== null && <Badge rating="brilliant" />}</button><button className="btn" aria-expanded={panel === "checkmate"} onClick={() => { stopEnding(); setPanel(panel === "checkmate" ? null : "checkmate"); }}>Checkmate</button><button className="btn" onClick={() => { setVoice(!voice); hush(); }}>{voice ? "Voice on" : "Voice off"}</button><button className="btn" onClick={onNew}>New game</button></div>
       </div>
     </main>
   );
