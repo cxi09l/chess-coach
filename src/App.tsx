@@ -108,19 +108,23 @@ export default function App() {
         <div className="bar"><span>{side === "w" ? res.black : res.white}</span><b>{m ? showEval(m.cp, m.mate) : showEval(res.startCp, null)}</b></div>
         <Board fen={line ? shown?.fen ?? line.start : m?.fen ?? res.start} from={line ? shown?.from : m?.from} to={line ? shown?.to : m?.to} rating={line ? undefined : m?.rating} flip={side === "b"} arrows={!line && m && arrows ? arrowsFor(m) : []} rings={!line ? loose : []} />
         <div className="bar"><span>{side === "w" ? res.white : res.black}</span></div>
+      </section>
+      <div className="side">
+      <section>
+        <div className="now">
+        <div className="two"><button onClick={() => step(-1)}>Back</button><button className="main" onClick={() => step(1)}>Next</button></div>
         <div className="say" aria-live="polite">
           {line ? <><strong>Variation, move {line.at} of {line.steps.length}</strong><p>{line.steps.map((s, i) => <span key={i} className={i === line.at - 1 ? "on" : ""}>{s.san} </span>)}</p></> : m ? <><strong>{m.label} · {m.rating}</strong><p>{comment(m)}</p>{m.loss >= 5 && m.rating !== "book" && <p className="line">Play instead: {m.bestLine.join(" ")}</p>}</> : <p>Press Next to start.</p>}
         </div>
-        <div className="two"><button onClick={() => step(-1)}>Back</button><button className="main" onClick={() => step(1)}>Next</button></div>
-        <div className="two"><button onClick={() => { setVoice(!voice); hush(); }}>{voice ? "Voice on" : "Voice off"}</button><button onClick={() => { hush(); setLine(null); setRes(null); }}>New game</button></div>
-        <button className="wide" aria-pressed={arrows} onClick={() => setArrows(!arrows)}>{arrows ? "Threats on" : "Threats off"}</button>
-        {arrows && m && !line && <p className="line">Red arrow: strongest reply. Green arrow: the better move. Red ring: a piece under attack that is undefended or worth more than its attacker.</p>}
+        </div>
+        <div className="tools"><button onClick={() => { setVoice(!voice); hush(); }}>{voice ? "Voice on" : "Voice off"}</button><button onClick={() => setArrows(!arrows)}>{arrows ? "Threats on" : "Threats off"}</button><button onClick={() => { hush(); setLine(null); setRes(null); }}>New game</button></div>
         {m && <>
           <h2>If not {m.label}, what else?</h2>
           {m.options.map((o, i) => <button key={i} className="opt" aria-pressed={line?.key === `o${i}`} onClick={() => open(`o${i}`, m.before, o.steps)}><b>{o.san}</b><span>{showEval(o.cp, o.mate)}</span><small>{optionTag(o)}: {o.steps.map((s) => s.san).join(" ")}</small></button>)}
           {m.reply.length > 0 && <button className="opt" aria-pressed={line?.key === "r"} onClick={() => open("r", m.fen, m.reply)}><b>What happens after {m.san}</b><span>{showEval(m.cp, m.mate)}</span><small>{m.reply.map((s) => s.san).join(" ")}</small></button>}
           {line && <button className="wide" onClick={() => setLine(null)}>Back to the game</button>}
         </>}
+        {arrows && m && !line && <p className="line">Red arrow: strongest reply. Green arrow: the better move. Red ring: a piece under attack that is undefended or worth more than its attacker.</p>}
       </section>
       <section>
         <svg viewBox="0 0 360 90" className="graph" role="img" aria-label="Evaluation graph"><line x1="0" x2="360" y1="45" y2="45" stroke="currentColor" opacity=".3" /><polyline fill="none" stroke="#378ADD" strokeWidth="2" points={evals.map((c, i) => `${X(i)},${Y(c)}`).join(" ")} />
@@ -138,6 +142,7 @@ export default function App() {
         </tbody></table>
         <p className="line">Engine: <a href="/engine/COPYING.txt">Stockfish, GPLv3</a></p>
       </section>
+      </div>
     </main>
   );
 }
