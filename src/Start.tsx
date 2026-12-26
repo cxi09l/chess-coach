@@ -1,10 +1,12 @@
 import { Chess } from "chess.js";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { loadGame } from "./analyse";
 import Board from "./Board";
 import Dropdown, { type Choice } from "./Dropdown";
 import { fetchGames, type Listed, type Site } from "./games";
+import type { Line } from "./engine";
 import { SAMPLE } from "./sample";
+import { loadScans, matches, saveScans, scanGame, type Filter, type Scan } from "./scan";
 
 type Side = "w" | "b";
 type Tab = "mine" | "paste";
@@ -12,7 +14,8 @@ export interface Preview { fens: string[]; last: { from: string; to: string }; t
 interface Props {
   savedPgn: string; level: number; onLevel: (n: number) => void;
   progress: [number, number] | null; error: string; dueCount: number;
-  onRun: (pgn: string, side: Side) => void; onStop: () => void; onLearn: () => void;
+  scan: (fen: string, wanted: () => boolean) => Promise<Line[]>;
+  onRun: (pgn: string, side: Side) => void; onStop: () => void; onLearn: () => void; onPlay: () => void;
 }
 interface Memory { site: Site; user: string; games: Listed[] | null; picked: number }
 
@@ -38,7 +41,7 @@ export function preview(pgn: string): Preview | null {
   } catch { return null; }
 }
 
-export default function Start({ savedPgn, level, onLevel, progress, error, dueCount, onRun, onStop, onLearn }: Props) {
+export default function Start({ savedPgn, level, onLevel, progress, error, dueCount, scan, onRun, onStop, onLearn, onPlay }: Props) {
   const [tab, setTab] = useState<Tab>(memory.games === null && savedPgn ? "paste" : "mine");
   const [text, setText] = useState(savedPgn);
   const [site, setSite] = useState(memory.site);
@@ -47,6 +50,9 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
   const [picked, setPicked] = useState(memory.picked);
   const [loading, setLoading] = useState(false);
   const [importError, setImportError] = useState("");
+  const [scans, setScans] = useState(loadScans);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [filter, setFilter] = useState<Filter>("all");
 
   const chosen = games === null ? null : games.at(picked) ?? null;
   const pgn = tab === "paste" ? text : chosen === null ? "" : chosen.pgn;
@@ -55,6 +61,26 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
   const busy = progress !== null;
   const fen = game === null ? EMPTY : progress === null ? game.fens[game.fens.length - 1] : game.fens[Math.min(progress[0], game.fens.length - 1)];
   const mark = game !== null && !busy ? game.last : { from: "", to: "" };
+
+  const waiting = games === null || busy ? null : games.find((g) => !(g.id in scans) && !skipped.includes(g.id)) ?? null;
+  useEffect(() => {
+    if (waiting === null) return;
+    let live = true;
+    const wanted = () => live;
+    scanGame(waiting.pgn, waiting.side, (f) => scan(f, wanted), wanted).then(
+      (found) => { if (found !== null) setScans((old) => { const all = { ...old, [waiting.id]: found }; saveScans(all); return all; }); },
+      () => { if (live) setSkipped((old) => [...old, waiting.id]); },
+    );
+    return () => { live = false; };
+  }, [waiting?.id]);
+  const scanOf = (g: Listed): Scan | null => scans[g.id] ?? null;
+  const scanned = games === null ? 0 : games.filter((g) => scanOf(g) !== null || skipped.includes(g.id)).length;
+  const count = (f: Filter): string => { const n = games === null ? 0 : games.filter((g) => matches(scanOf(g), f)).length; return `${n} game${n === 1 ? "" : "s"}`; };
+  const filters: Choice<Filter>[] = [
+    { value: "all", name: "All games", detail: count("all") }, { value: "played", name: "Brilliant move played", detail: count("played") },
+    { value: "missed", name: "Brilliant move missed", detail: count("missed") }, { value: "blunders", name: "With blunders", detail: count("blunders") }, { value: "clean", name: "No blunders", detail: count("clean") },
+  ];
+  const listed = games === null ? [] : games.map((g, i) => ({ g, i, s: scanOf(g) })).filter((x) => matches(x.s, filter));
 
   async function find(e: FormEvent) {
     e.preventDefault(); setImportError(""); setLoading(true); setGames(null);
@@ -86,15 +112,22 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
               <input className="in" aria-label="Username" placeholder="Username" value={user} disabled={busy} onChange={(e) => setUser(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
               <button className="btn" disabled={loading || busy}>Show games</button>
             </form>
+            {games !== null && games.length > 0 && <div className="row sift"><div className="pick-filter"><Dropdown label="Filter games" choices={filters} value={filter} onChange={setFilter} disabled={busy} opensUp={false} /></div><span aria-live="polite">{scanned < games.length ? `Quick scan: ${scanned} of ${games.length}` : skipped.length > 0 ? `Scan done. ${skipped.length} could not be read.` : "Quick scan done"}</span></div>}
             <div className="games">
               {loading && <div aria-label="Loading games">{[0, 1, 2].map((i) => <div key={i} className="game sk"><i /><i /></div>)}</div>}
               {importError && <p className="err" role="alert">{importError}</p>}
               {!loading && !importError && games === null && <p className="hint">Enter your username to see your last finished games.</p>}
               {games !== null && games.length === 0 && <p className="hint">No finished standard games found.</p>}
-              {games !== null && games.map((g, i) => (
+              {games !== null && games.length > 0 && listed.length === 0 && <p className="hint">{scanned < games.length ? "No match yet. The scan is still running." : "No games match this filter."}</p>}
+              {listed.map(({ g, i, s }) => (
                 <button key={g.id} className="game" aria-pressed={i === picked} disabled={busy} onClick={() => choose(i)}>
                   <span className={`res ${g.result}`}>{g.result}</span><b>{g.rival}{g.rivalRating ? ` (${g.rivalRating})` : ""}</b>
                   <span className="date">{new Date(g.time).toLocaleDateString()}</span><small>{g.side === "w" ? "White" : "Black"}, {g.speed}</small>
+                  <span className="marks">{s !== null && <>
+                    {s.played > 0 && <span className="mark great" title="Brilliant moves you played">!! {s.played} played</span>}
+                    {s.missed > 0 && <span className="mark" title="Brilliant moves you missed">!! {s.missed} missed</span>}
+                    {s.blunders > 0 && <span className="mark bad" title="Blunders you made">?? {s.blunders}</span>}
+                  </>}</span>
                 </button>
               ))}
             </div>
@@ -114,7 +147,11 @@ export default function Start({ savedPgn, level, onLevel, progress, error, dueCo
         ) : (
           <div className="row"><div className="pick-level"><Dropdown label="Analysis level" choices={LEVELS} value={level} onChange={onLevel} disabled={false} opensUp /></div><button className="btn p" disabled={game === null} onClick={() => onRun(pgn, side)}>Analyse game</button></div>
         )}
-        {dueCount > 0 && !busy && <button className="learn" onClick={onLearn}><b>Learn now</b><span>{dueCount} of your mistakes {dueCount === 1 ? "is" : "are"} ready to practise</span></button>}
+        {!busy && <div className="next">
+          {dueCount > 0 && <button onClick={onLearn}><b>Learn now</b><span>{dueCount} of your mistakes {dueCount === 1 ? "is" : "are"} ready to practise</span></button>}
+          <button onClick={onPlay}><b>Play Stockfish</b><span>Start a new game against the engine</span></button>
+        </div>}
+        <nav className="links" aria-label="More"><a href="/ideas">Ideas</a><a href="/analyse-chess-com-games">Chess.com games</a><a href="/pgn-analyser">PGN analyser</a><a href="/brilliant-move">Brilliant moves</a><a href="/englund-gambit">Englund Gambit</a></nav>
       </div></section>
     </main>
   );

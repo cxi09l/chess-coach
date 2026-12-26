@@ -7,3 +7,8 @@
 - For finished games only, not for help during a live game.
 
 - [Analyse a game](https://chess-coach-bry.pages.dev/)
+- [Analyse Chess.com games](https://chess-coach-bry.pages.dev/analyse-chess-com-games)
+- [PGN analyser](https://chess-coach-bry.pages.dev/pgn-analyser)
+- [What is a brilliant move?](https://chess-coach-bry.pages.dev/brilliant-move)
+- [Englund Gambit](https://chess-coach-bry.pages.dev/englund-gambit)
+- [Ideas and roadmap](https://chess-coach-bry.pages.dev/ideas)

@@ -2,15 +2,16 @@ import { Chess, type Move } from "chess.js";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { candidates, judge, winChance, type Option, type Position, type Rating, type Reviewed, type Step } from "./analyse";
 import { BADGE, RATINGS } from "./badges";
-import Board, { pieceUrl } from "./Board";
+import Board from "./Board";
 import type { Opening } from "./book";
 import { advise, comment, optionTag, showEval, tryComment } from "./coach";
 import { playOut } from "./ending";
 import type { Line } from "./engine";
-import { brilliantMoves, explain, isBrilliant, outcome, sacrifices } from "./idea";
+import { allBrilliant, brilliantMoves, explain, outcome, sacrifices } from "./idea";
 import { fromReview, type Puzzle } from "./puzzles";
 import { hush, moveSound, speak } from "./sound";
 import { arrowsFor, loosePieces, type Arrow } from "./threats";
+import { useMoves } from "./useMoves";
 import { branch, previousFen, tryMove, variationFen, walk, type Variation } from "./variation";
 
 export interface Result { moves: Reviewed[]; positions: Position[]; white: string; black: string; opening: Opening }
@@ -23,7 +24,6 @@ interface Props {
 }
 
 const BAD: Rating[] = ["mistake", "miss", "blunder"];
-const PROMOTIONS = ["q", "r", "b", "n"];
 const toStep = (m: Move): Step => ({ san: m.san, from: m.from, to: m.to, fen: m.after });
 
 function Badge({ rating }: { rating: Rating }) {
@@ -57,8 +57,6 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const [ply, setPly] = useState(0);
   const [side, setSide] = useState<Side>(startSide);
   const [line, setLine] = useState<Variation | null>(null);
-  const [pick, setPick] = useState("");
-  const [promotion, setPromotion] = useState<Move[]>([]);
   const [voice, setVoice] = useState(true);
   const [threats, setThreats] = useState(true);
   const [playing, setPlaying] = useState(false);
@@ -113,6 +111,8 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
     );
   }, [target]);
 
+  const brilliantAt = (f: string): Option[] => allBrilliant(f, linesAt(f) ?? [], foundAt(f) ?? []);
+
   const here = linesAt(fen)?.at(0) ?? null;
   const parent = before === null ? null : linesAt(before)?.at(0) ?? null;
   const verdict = step !== null && before !== null && parent !== null && here !== null ? judge(before, step, parent, here) : null;
@@ -122,13 +122,12 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const loss = line === null ? played?.loss ?? 0 : verdict?.loss ?? 0;
   const bestIsPlayed = best !== null && best.san === (step?.san ?? played?.san ?? null);
   const current = step?.san ?? played?.san ?? null;
-  const brilliant = best === null || (line === null && played?.rating === "brilliant") ? null : [...instead.filter((o) => isBrilliant(from, o, best)), ...(foundAt(from) ?? [])].find((o) => o.san !== current) ?? null;
+  const brilliant = best === null || (line === null && played?.rating === "brilliant") ? null : brilliantAt(from).find((o) => o.san !== current) ?? null;
   const suggest = brilliant ?? (best !== null && !bestIsPlayed && loss >= 2 && (line !== null || played?.rating !== "book") ? best : null);
   const missedBrilliant = useMemo(() => moves.filter((m) => m.color === side && m.rating !== "brilliant").flatMap((m) => {
-    const top = m.options.at(0) ?? null;
-    const o = top === null ? null : [...m.options.filter((x) => isBrilliant(m.before, x, top)), ...(found[m.before] ?? [])].find((x) => x.san !== m.san) ?? null;
+    const o = allBrilliant(m.before, evals[m.before] ?? [], found[m.before] ?? []).find((x) => x.san !== m.san) ?? null;
     return o === null ? [] : [{ move: m, san: o.san }];
-  }), [moves, side, found]);
+  }), [moves, side, evals, found]);
   const cp = here?.cp ?? parent?.cp ?? 0;
 
   const arrows = useMemo((): Arrow[] => {
@@ -143,7 +142,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
   const rings = useMemo(() => (threats && (played !== null || line !== null) ? loosePieces(fen) : []), [threats, played, line, fen]);
 
   function stopEnding() { endingRun.current++; setEnding(null); }
-  function clear() { setPick(""); setPromotion([]); hush(); stopEnding(); }
+  function clear() { hush(); stopEnding(); }
   function go(n: number, sound: boolean = true) {
     const p = Math.max(0, Math.min(moves.length, n)), m = p > 0 ? moves.at(p - 1) ?? null : null;
     clear(); setPly(p); setLine(null);
@@ -172,15 +171,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
     if (follows !== null && follows.san === m.san) return jump(ply + 1);
     show(tryMove(line, fen, toStep(m)));
   }
-  function drop(from: string, to: string) {
-    const tries = legal.filter((m) => m.from === from && m.to === to), first = tries.at(0) ?? null;
-    setPick("");
-    if (first === null) return;
-    if (tries.length > 1) return setPromotion(tries);
-    make(first);
-  }
-  const grab = (sq: string) => { setPromotion([]); setPick(legal.some((m) => m.from === sq) ? sq : ""); };
-  const tap = (sq: string) => (legal.some((m) => m.from === pick && m.to === sq) ? drop(pick, sq) : grab(sq === pick ? "" : sq));
+  const board = useMoves(fen, legal, make);
 
   const keys = useRef(by);
   keys.current = by;
@@ -237,14 +228,14 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
       <small>{suggest.steps.map((s) => s.san).join(" ")}</small>
     </div>
   );
-  const spotFound = foundAt(spot), spotBrilliant = spotFound?.find((o) => spot === fen || o.san !== current) ?? null;
+  const spotFound = foundAt(spot), spotBrilliant = brilliantAt(spot).find((o) => spot === fen || o.san !== current) ?? null;
   const spotBest = candidates(spot, linesAt(spot) ?? [], null).at(0) ?? null;
   const spotOver = spot === fen && legal.length === 0;
   const playSpot = (o: Option) => (spot === fen ? show(branch(line, fen, o.steps, "engine")) : insteadLine(o));
   const finder = (
     <div className="finder" id="finder" role="region" aria-label="Brilliant move" aria-live="polite">
       <div className="row"><h2>{spot === fen ? `${side === toMove ? "Your move" : "The move"} after ${current ?? "the start"}` : `Instead of ${line === null ? played?.label ?? "" : current ?? ""}`}</h2><button className="mut" onClick={() => setPanel(null)}>Close</button></div>
-      {spotOver ? <p>The game is over here.</p> : finderError ? <p className="err" role="alert">{finderError}</p> : spotFound === null ? skeleton : spotBrilliant === null ?
+      {spotOver ? <p>The game is over here.</p> : finderError ? <p className="err" role="alert">{finderError}</p> : spotFound === null && spotBrilliant === null ? skeleton : spotBrilliant === null ?
         <><p><strong>No brilliant move here.</strong> No sacrifice works in this position.</p>
           {spotBest !== null && <p>{spotBest.san === current && spot !== fen ? <>You played the best move, {spotBest.san}.</> : <>The best move is <button className="inline" onClick={() => playSpot(spotBest)}>{spotBest.san}</button>.</>}</p>}</> :
         <div className="better">
@@ -283,6 +274,13 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
       </>}
     </div>
   );
+  const playedBrilliant = moves.filter((m) => m.color === side && m.rating === "brilliant");
+  const brilliantList = <>
+    <h2>Brilliant moves in this game</h2>
+    {playedBrilliant.map((m) => <button key={m.ply} className="fix" onClick={() => jump(m.ply)}><span><Badge rating="brilliant" /> You played <b>{m.label}</b></span></button>)}
+    {missedBrilliant.map((b) => <button key={b.move.ply} className="fix" onClick={() => jump(b.move.ply)}><span>You missed <b>{b.san}</b> instead of {b.move.label}</span></button>)}
+    {unchecked.length > 0 ? <p className="mut">Checking {unchecked.length} more position{unchecked.length === 1 ? "" : "s"}.</p> : missedBrilliant.length === 0 && playedBrilliant.length === 0 && <p className="mut">No brilliant move was possible in this game.</p>}
+  </>;
   const tried = step === null ? [] : [step, ...(next.at(0)?.steps ?? [])];
   const afterPlayed = played === null || !played.reply.length ? null : played;
   const nextPly = res.opening.plies, outside = moves.at(nextPly) ?? null, lastBook = nextPly > 0 ? moves.at(nextPly - 1) ?? null : null;
@@ -295,11 +293,8 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
           <div className="evalbar" data-flip={side === "b"}><div style={{ height: `${winChance(cp)}%` }} /></div>
           <div className="holder">
             <Board fen={fen} from={step?.from ?? played?.from ?? ""} to={step?.to ?? played?.to ?? ""} {...(line === null ? played !== null && { rating: played.rating } : verdict !== null && { rating: verdict.rating })}
-              flip={side === "b"} arrows={arrows} rings={rings} picked={pick} dots={pick ? legal.filter((m) => m.from === pick).map((m) => m.to) : []} onSquare={tap} onGrab={grab} onDrop={drop} />
-            {promotion.length > 0 && <div className="promote" role="group" aria-label="Promote to">
-              {PROMOTIONS.flatMap((p) => promotion.filter((m) => m.promotion === p)).map((m) => <button key={m.san} aria-label={m.san} onClick={() => make(m)}><img alt="" src={pieceUrl(m.color === "w" ? m.san.split("=")[1][0] : m.san.split("=")[1][0].toLowerCase())} /></button>)}
-              <button onClick={() => setPromotion([])}>Cancel</button>
-            </div>}
+              flip={side === "b"} arrows={arrows} rings={rings} picked={board.picked} dots={board.dots} onSquare={board.onSquare} onGrab={board.onGrab} onDrop={board.onDrop} />
+            {board.promotion}
           </div>
           <div className="name">{bottom}<span>{line === null ? "Drag any piece to try your own move" : "You are in a variation"}</span></div>
         </section>
@@ -324,6 +319,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
             </div>
           </section>
           <section className="right">
+            {ply === 0 && line === null && brilliantList}
             {line === null && played !== null && <>
               <h2>Other choices for {played.label}</h2>
               {played.options.map((o, i) => optionRow(o, `o${i}`, () => insteadLine(o)))}
@@ -332,9 +328,7 @@ export default function Review({ res, startSide, evaluate, onNew, onTrain }: Pro
             <h2>Fix these first</h2>
             <div className="seg"><button aria-pressed={side === "w"} onClick={() => setSide("w")}>{res.white}</button><button aria-pressed={side === "b"} onClick={() => setSide("b")}>{res.black}</button></div>
             {tips.worst.map((t) => <button key={t.ply} className="fix" onClick={() => jump(t.ply)}><span><b>{t.play}</b> instead of {t.dont}</span><small>{t.why}</small></button>)}
-            <h2>Brilliant chances</h2>
-            {missedBrilliant.map((b) => <button key={b.move.ply} className="fix" onClick={() => jump(b.move.ply)}><span><b>{b.san}</b> instead of {b.move.label}</span></button>)}
-            {unchecked.length > 0 ? <p className="mut">Checking {unchecked.length} more position{unchecked.length === 1 ? "" : "s"}.</p> : missedBrilliant.length === 0 && <p className="mut">You did not miss a brilliant move in this game.</p>}
+            {ply > 0 && brilliantList}
             <h2>Habits</h2>
             <ul>{tips.habits.map((h) => <li key={h}>{h}</li>)}</ul>
             {puzzles.length > 0 && <button className="btn p wide" onClick={() => { hush(); onTrain(puzzles); }}>Learn from {puzzles.length} mistake{puzzles.length > 1 ? "s" : ""}</button>}

@@ -1,5 +1,5 @@
 import { Chess, type Move } from "chess.js";
-import { candidates, NAME, VALUE, winChance, type Option, type Step } from "./analyse";
+import { candidates, gain, isSacrifice, NAME, offer, VALUE, winChance, type Option, type Step } from "./analyse";
 import { showEval } from "./coach";
 import type { Line } from "./engine";
 import { loosePieces } from "./threats";
@@ -13,8 +13,6 @@ function replay(fen: string, steps: Step[]): Move[] {
   return steps.map((s) => g.move(s.san));
 }
 
-const gain = (m: Move): number => (m.captured ? VALUE[m.captured] : 0) + (m.promotion ? VALUE[m.promotion] - 1 : 0);
-
 /** Material for the first mover once the opening captures stop. */
 function exchange(moves: Move[]): number {
   const quiet = moves.findIndex((m, i) => i > 0 && !m.captured);
@@ -26,7 +24,9 @@ const balance = (moves: Move[]): number => moves.reduce((sum, m, i) => sum + (i 
 export function isBrilliant(fen: string, o: Option, best: Option): boolean {
   if (o.loss >= 2 || !o.steps.length) return false;
   const white = fen.split(" ")[1] === "w", mine = (cp: number) => (white ? winChance(cp) : 100 - winChance(cp));
-  return exchange(replay(fen, o.steps)) <= -2 && mine(best.cp) < 95 && mine(o.cp) > 45;
+  if (mine(best.cp) >= 95 || mine(o.cp) <= 45) return false;
+  const moves = replay(fen, o.steps);
+  return isSacrifice(moves[0], moves.at(1) ?? null, exchange(moves));
 }
 
 /** Legal moves (UCI) that let the opponent win at least two points at once. The engine decides which are sound. */
@@ -40,6 +40,13 @@ export function sacrifices(fen: string): string[] {
 export function brilliantMoves(fen: string, best: Line, tested: Line[]): Option[] {
   const [top, ...rest] = candidates(fen, [best, ...tested], null);
   return rest.filter((o) => isBrilliant(fen, o, top));
+}
+
+/** The one answer for a position: brilliant moves among the engine's top choices, then those from the sacrifice search. */
+export function allBrilliant(fen: string, lines: Line[], found: Option[]): Option[] {
+  const top = candidates(fen, lines, null), best = top.at(0) ?? null;
+  const first = best === null ? [] : top.filter((o) => isBrilliant(fen, o, best));
+  return [...first, ...found.filter((o) => !first.some((x) => x.san === o.san))];
 }
 
 /** Enemy pieces the moved piece could take next with profit. */
@@ -61,9 +68,10 @@ export function explain(fen: string, steps: Step[], sound: boolean): string {
   const net = exchange(moves), check = first.san.endsWith("+"), hits = targets(first);
   const looseBefore = loosePieces(fen), looseAfter = loosePieces(first.after);
   const saved = looseBefore.filter((q) => q !== first.from && new Chess(fen).get(q)?.color === first.color && new Chess(first.after).get(q)?.color === first.color && !looseAfter.includes(q));
-  const why: string[] = [];
+  const why: string[] = [], offered = sound ? offer(first, reply) : null;
 
-  if (net <= -2 && reply?.captured) why.push(sound ? `It gives up the ${NAME[reply.captured]} on purpose.` : `It loses the ${NAME[reply.captured]} to ${reply.san}.`);
+  if (offered !== null) why.push(`It offers the ${offered.piece}. ${offered.san} looks free, but the engine does not take it.`);
+  else if (net <= -2 && reply?.captured) why.push(sound ? `It gives up the ${NAME[reply.captured]} on purpose.` : `It loses the ${NAME[reply.captured]} to ${reply.san}.`);
   else if (net > 0) why.push(first.promotion ? "It promotes the pawn." : `It wins ${amount(net)}.`);
   else if (first.captured && reply?.captured) why.push(`It trades the ${NAME[first.piece]} for the ${NAME[first.captured]}.`);
   if (check) why.push(hits.length ? `It gives check and also attacks the ${hits[0]}.` : "It gives check, so the king must be dealt with first.");

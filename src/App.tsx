@@ -3,7 +3,9 @@ import { loadGame, review, terminal } from "./analyse";
 import { findOpening, loadBook } from "./book";
 import { EnginePool, poolSize, type Line } from "./engine";
 import { add, due, load, type Puzzle } from "./puzzles";
+import Play from "./Play";
 import Review, { type Result } from "./Review";
+import { SCAN_NODES } from "./scan";
 import Start from "./Start";
 import Trainer from "./Trainer";
 
@@ -16,18 +18,21 @@ export default function App() {
   const [error, setError] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [side, setSide] = useState<"w" | "b">("w");
+  const [playing, setPlaying] = useState(() => location.hash === "#play");
   const [queue, setQueue] = useState<Puzzle[] | null>(null);
   const engine = useRef<Promise<EnginePool> | null>(null);
   const job = useRef(0);
   const stopEngine = () => { engine.current?.then((e) => e.close(), () => null); engine.current = null; };
   useEffect(() => stopEngine, []);
 
-  async function evaluate(fen: string, only: string[], wanted: () => boolean): Promise<Line[]> {
+  async function search(fen: string, nodes: number, only: string[], wanted: () => boolean): Promise<Line[]> {
     const end = terminal(fen);
     if (end !== null) return [end];
     const pool = (engine.current ??= EnginePool.start(poolSize(navigator.hardwareConcurrency)));
-    try { return await (await pool).analyse(fen, speed, only, wanted); } catch (e) { if (engine.current === pool) stopEngine(); throw e; }
+    try { return await (await pool).analyse(fen, nodes, only, wanted); } catch (e) { if (engine.current === pool) stopEngine(); throw e; }
   }
+
+  const evaluate = (fen: string, only: string[], wanted: () => boolean) => search(fen, speed, only, wanted);
 
   async function run(text: string, as: "w" | "b") {
     setError("");
@@ -53,10 +58,14 @@ export default function App() {
   }
 
   if (queue) return <Trainer queue={queue} onExit={() => setQueue(null)} />;
+  if (playing) {
+    const leave = () => { setPlaying(false); history.replaceState(null, "", location.pathname); };
+    return <Play search={(fen, nodes, wanted) => search(fen, nodes, [], wanted)} onExit={leave} onReview={(text, as) => { leave(); setPgn(text); void run(text, as); }} />;
+  }
   if (res === null) {
     const waiting = due(load());
-    return <Start savedPgn={pgn} level={speed} onLevel={setSpeed} progress={progress} error={error} dueCount={waiting.length}
-      onRun={(text, as) => { setPgn(text); void run(text, as); }} onStop={() => { job.current++; setProgress(null); }} onLearn={() => setQueue(waiting)} />;
+    return <Start savedPgn={pgn} level={speed} onLevel={setSpeed} progress={progress} error={error} dueCount={waiting.length} scan={(fen, wanted) => search(fen, SCAN_NODES, [], wanted)}
+      onRun={(text, as) => { setPgn(text); void run(text, as); }} onStop={() => { job.current++; setProgress(null); }} onLearn={() => setQueue(waiting)} onPlay={() => setPlaying(true)} />;
   }
 
   return <Review res={res} startSide={side} evaluate={evaluate} onNew={() => setRes(null)} onTrain={(p) => { add(p); setQueue(p); }} />;

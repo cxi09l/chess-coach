@@ -9,3 +9,8 @@ docs/
 .DS_Store
 .dev.vars
 .env*
+public/sitemap.xml
+public/analyse-chess-com-games.html
+public/pgn-analyser.html
+public/brilliant-move.html
+public/englund-gambit.html

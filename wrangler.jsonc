@@ -1,5 +1,6 @@
 {
   "name": "chess-coach",
   "compatibility_date": "2026-10-01",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [{ "binding": "DB", "database_name": "chess-coach", "database_id": "1289557f-9cee-403d-a970-0f137f160a6f", "migrations_dir": "migrations" }]
 }

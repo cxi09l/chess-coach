@@ -57,6 +57,47 @@ export function settle(m: Move, pv: string[]): number {
   return net;
 }
 
+export const gain = (m: Move): number => (m.captured ? VALUE[m.captured] : 0) + (m.promotion ? VALUE[m.promotion] - 1 : 0);
+
+interface Loss { points: number; san: string; piece: string }
+/** The most the side to move gets back with one capture. `on` is the square of the last capture. */
+function regain(fen: string, on: string): number {
+  return Math.max(0, ...new Chess(fen).moves({ verbose: true }).filter((x) => x.captured && x.captured !== "k").map((x) => {
+    const guarded = x.to !== on && new Chess(x.after).moves({ verbose: true }).some((y) => y.to === x.to && y.captured);
+    return gain(x) - (guarded ? VALUE[x.piece] : 0);
+  }));
+}
+
+/** What the side to move could win on each square, after the best answer. */
+function takings(fen: string): Map<string, Loss> {
+  const out = new Map<string, Loss>();
+  for (const r of new Chess(fen).moves({ verbose: true })) {
+    if (!r.captured || r.captured === "k") continue;
+    const points = gain(r) - regain(r.after, r.to);
+    if (points > (out.get(r.to)?.points ?? 0)) out.set(r.to, { points, san: r.san, piece: NAME[r.captured] });
+  }
+  return out;
+}
+
+/** What the opponent could already win before this move. */
+function alreadyLost(m: Move): Map<string, Loss> {
+  const f = m.before.split(" ");
+  return takings([f[0], f[1] === "w" ? "b" : "w", f[2], "-", f[4], f[5]].join(" "));
+}
+
+/** The opponent takes at least two points more than the move won, and that piece was safe before it. */
+export function isSacrifice(m: Move, reply: Move | null, net: number): boolean {
+  if (offer(m, reply) !== null) return true;
+  return net <= -2 && reply !== null && (alreadyLost(m).get(reply.to === m.to ? m.from : reply.to)?.points ?? 0) < 2;
+}
+
+/** A piece this move newly leaves for the opponent, worth at least two points, that the best reply does not take. */
+export function offer(m: Move, reply: Move | null): Loss | null {
+  const before = alreadyLost(m);
+  const fresh = [...takings(m.after)].filter(([sq, l]) => l.san !== reply?.san && l.points - gain(m) >= 2 && (before.get(sq === m.to ? m.from : sq)?.points ?? 0) < 2);
+  return fresh.map(([, l]) => l).sort((a, b) => b.points - a.points).at(0) ?? null;
+}
+
 export function candidates(fen: string, lines: Line[], played: string | null): Option[] {
   const s = fen.split(" ")[1] === "w" ? 1 : -1;
   const top = lines.at(0) ?? null;
@@ -99,7 +140,7 @@ export function review(moves: Move[], pos: Position[], bookPlies = 0): Reviewed[
     let rating: Rating;
     // A known move counts as book, unless the engine says it really is a mistake.
     if (i < bookPlies && loss < 10) rating = "book";
-    else if (loss < 2 && net <= -2 && mine(win[i]) < 95 && mine(win[i + 1]) > 45) rating = "brilliant";
+    else if (loss < 2 && mine(win[i]) < 95 && mine(win[i + 1]) > 45 && isSacrifice(m, reply, net)) rating = "brilliant";
     else if (isBest && gap >= 9 && !recapture) rating = "great";
     else if (isBest) rating = "best";
     else if (loss >= 10 && (losses[i - 1] ?? 0) >= 10 && (win[i - 1] - win[i + 1]) * s < 10) rating = "miss";

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "engine": "node scripts/copy-engine.mjs && node scripts/build-openings.mjs",
+    "engine": "node scripts/copy-engine.mjs && node scripts/build-openings.mjs && node scripts/build-pages.mjs",
     "dev": "npm run engine && vite",
     "build": "npm run engine && tsc --noEmit && vite build",
     "preview": "vite preview",
