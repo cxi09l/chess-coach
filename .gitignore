@@ -1,0 +1,11 @@
+node_modules
+dist
+public/engine
+public/openings.json
+.wrangler
+*.md
+docs/
+.superpowers/
+.DS_Store
+.dev.vars
+.env*
