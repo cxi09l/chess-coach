@@ -152,7 +152,7 @@ ${board(QG + " e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+", "7... Bb4+ wi
   { path: "smith-morra-gambit", play: "smith-morra-gambit", name: "Smith-Morra Gambit", title: "Smith-Morra Gambit: Ideas and What the Engine Says",
     description: "The Smith-Morra Gambit is 1. e4 c5 2. d4 cxd4 3. c3. See the idea, what Stockfish thinks of it, and how both sides should play.",
     body: `<h1>Smith-Morra Gambit: a pawn for open lines</h1>
-<p class="lead">After <b>1. e4 c5 2. d4 cxd4 3. c3</b>, White offers a second pawn to take the c5 pawn off the board and open the c- and d-files for the pieces.</p>
+<p class="lead">After <b>1. e4 c5 2. d4 cxd4 3. c3</b>, White offers a pawn to take the c5 pawn off the board and open the c- and d-files for the pieces.</p>
 ${board(SM, "The Smith-Morra Gambit: 3. c3.")}
 <h2>What the engine says</h2>
 <p>After <b>3... dxc3 4. Nxc3</b>, Stockfish scores the position about a third of a pawn for Black. The extra pawn is real, but White's pieces come out quickly and Black has to be careful.</p>
