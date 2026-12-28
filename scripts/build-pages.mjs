@@ -19,7 +19,7 @@ const LEGAL = "e4 e5 Nf3 Nc6 Bc4 d6 Nc3 Bg4 h3 Bh5 Nxe5", TRAP = "d4 e5 dxe5 Nc6
 
 const GAMBITS = JSON.parse(readFileSync("src/gambits.json", "utf8"));
 const movesOf = (id) => GAMBITS.find((g) => g.id === id).moves;
-const ST = movesOf("stafford-gambit"), VI = movesOf("vienna-gambit"), KG = movesOf("kings-gambit"), SC = movesOf("scotch-gambit"), QG = movesOf("queens-gambit");
+const ST = movesOf("stafford-gambit"), VI = movesOf("vienna-gambit"), KG = movesOf("kings-gambit"), SC = movesOf("scotch-gambit"), QG = movesOf("queens-gambit"), SM = movesOf("smith-morra-gambit");
 const numbered = (moves) => moves.split(" ").map((m, i) => (i % 2 ? m : `${i / 2 + 1}. ${m}`)).join(" ");
 
 const PAGES = [
@@ -72,7 +72,7 @@ ${board(LEGAL, "White has just played 6. Nxe5 and leaves the queen on d1.")}
 <ol><li><a href="/">Analyse a game</a>.</li><li>Step to any position and select <b>Brilliant move?</b></li><li>The coach tests every sacrifice in that position. It shows the one that works, or tells you that none does.</li></ol>
 <p>Most positions have no brilliant move. That is normal, and it is why they feel special.</p>` },
   { path: "gambits", name: "All gambits", title: "Chess Gambits You Can Practise for Free",
-    description: "Learn six popular chess gambits with their traps and best replies, then play each one against Stockfish with a coach. Free, no account.",
+    description: "Learn seven popular chess gambits with their traps and best replies, then play each one against Stockfish with a coach. Free, no account.",
     body: `<h1>Chess gambits you can practise</h1>
 <p class="lead">A gambit gives up a pawn, or more, early in the game to get a fast attack. Read the idea, see the trap, then play it against Stockfish.</p>
 ${GAMBITS.map((g) => `<h2><a href="/${g.id}">${g.name}</a></h2><p><b>${numbered(g.moves)}</b>. Played by ${g.side === "w" ? "White" : "Black"}. <a href="/#play=${g.id}">Play it now</a></p>`).join("\n")}
@@ -149,6 +149,16 @@ ${board(QG + " e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+", "7... Bb4+ wi
 <p>This one is known as the Elephant Trap.</p>
 <h2>The usual replies</h2>
 <p>Most players protect the pawn on d5 with <b>2... e6</b> or <b>2... c6</b>. Both are solid.</p>` },
+  { path: "smith-morra-gambit", play: "smith-morra-gambit", name: "Smith-Morra Gambit", title: "Smith-Morra Gambit: Ideas and What the Engine Says",
+    description: "The Smith-Morra Gambit is 1. e4 c5 2. d4 cxd4 3. c3. See the idea, what Stockfish thinks of it, and how both sides should play.",
+    body: `<h1>Smith-Morra Gambit: a pawn for open lines</h1>
+<p class="lead">After <b>1. e4 c5 2. d4 cxd4 3. c3</b>, White offers a second pawn to take the c5 pawn off the board and open the c- and d-files for the pieces.</p>
+${board(SM, "The Smith-Morra Gambit: 3. c3.")}
+<h2>What the engine says</h2>
+<p>After <b>3... dxc3 4. Nxc3</b>, Stockfish scores the position about a third of a pawn for Black. The extra pawn is real, but White's pieces come out quickly and Black has to be careful.</p>
+<h2>How both sides play</h2>
+<p>White develops with <b>Nf3</b>, <b>Bc4</b> and <b>O-O</b>, and aims at f7 and the open d-file. Black is a pawn up, so the plan is to finish development, keep the pawn and trade pieces.</p>
+${board(SM + " dxc3 Nxc3", "4. Nxc3: the knight is active and the d-file is open.")}` },
   { path: "englund-gambit", play: "englund-gambit", name: "Englund Gambit", title: "Englund Gambit: Best Reply and the Trap to Avoid",
     description: "The Englund Gambit is 1. d4 e5. See why White should take the pawn, the queen trap that ends in checkmate, and the move that beats it.",
     body: `<h1>Englund Gambit: the best reply, and the trap to avoid</h1>
