@@ -4,6 +4,12 @@ public/engine
 public/openings.json
 .wrangler
 *.md
+!/README.md
+!/CONTRIBUTING.md
+!/CODE_OF_CONDUCT.md
+!/SECURITY.md
+!/THIRD-PARTY-NOTICES.md
+!/.github/**/*.md
 docs/
 .superpowers/
 .DS_Store
